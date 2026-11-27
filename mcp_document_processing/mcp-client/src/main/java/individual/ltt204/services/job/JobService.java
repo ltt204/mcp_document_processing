@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
+import individual.ltt204.errors.job.WorkerError;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.services.McpClient;
 import individual.ltt204.services.storage.IStorageService;
@@ -305,14 +306,13 @@ public class JobService {
                             .WithStatus(JobStatus.CANCELLED));
 
         } catch (StatusRuntimeException e) {
-            System.err.println("WORKER ERROR for job " + job.id() + ": " + e.getMessage());
-            System.err.println("gRPC Status: " + e.getStatus());
-            System.err.println("gRPC Description: " + e.getStatus().getDescription());
+            System.err.println("WORKERERROR for job " + job.id() + ": " + e.getMessage());
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
                     job.WithResult(
-                            Map.of(JobStatus.ERROR.getLabel().toLowerCase(), JobError.WorkerError.getMessage(e)))
+                            Map.of(JobStatus.ERROR.getLabel().toLowerCase(),
+                                    WorkerError.getMessage(e.getStatus().getCode())))
                             .WithStatus(JobStatus.ERROR));
 
         }
