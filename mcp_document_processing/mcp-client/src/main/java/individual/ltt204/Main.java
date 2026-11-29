@@ -23,7 +23,7 @@ public final class Main {
         JobService jobService = new JobServiceBuilder()
                 .jobStorageService(StorageConfig.getJobStorageService())
                 .futureStorageService(StorageConfig.getFutureActiveStorageService())
-                .pool(Config.getJobExecutor())
+                .pool(Config.getJobExecutor(1, 1, 4))
                 .mcpClient(WorkerConfig.getClient())
                 .build();
 

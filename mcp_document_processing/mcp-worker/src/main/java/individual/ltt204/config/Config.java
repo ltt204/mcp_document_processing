@@ -1,6 +1,7 @@
 package individual.ltt204.config;
 
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -13,6 +14,11 @@ public class Config {
     public static ThreadPoolExecutor getJobExecutor(int corePoolSize, int maximumPoolSize, int queueCapacity) {
         return new ThreadPoolExecutor(corePoolSize, maximumPoolSize, 0L, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(queueCapacity));
+    }
+
+    public static ThreadPoolExecutor getJobExecutorWithoutWaitingQueue(int corePoolSize, int maximumPoolSize) {
+        return new ThreadPoolExecutor(corePoolSize, maximumPoolSize, 0L, TimeUnit.MILLISECONDS,
+                new SynchronousQueue<>(), new ThreadPoolExecutor.AbortPolicy());
     }
 
     public static StdioServerTransportProvider getStdioServerTransportProvider() {

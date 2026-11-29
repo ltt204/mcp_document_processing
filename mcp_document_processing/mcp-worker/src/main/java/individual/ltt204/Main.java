@@ -18,7 +18,7 @@ public final class Main {
         ParsingService parsingService = new ParsingService.newBuilder()
                 .setJobStorageService(StorageConfig.getJobStorageService())
                 .setFutureStorageService(StorageConfig.getFutureActiveStorageService())
-                .setPool(Config.getJobExecutor(1, 1, 1))
+                .setPool(Config.getJobExecutorWithoutWaitingQueue(1, 1))
                 .build();
 
         Worker worker = new WorkerBuilder()

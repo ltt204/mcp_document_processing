@@ -27,6 +27,7 @@ public class XLSXParsingService implements IParsingService {
                 extractedText.append("Sheet: ").append(sheet.getSheetName()).append("\n");
                 for (Row row : sheet) {
                     if (Thread.currentThread().isInterrupted()) {
+                        System.err.println("XLSXParsingService: Thread was interrupted during parsing.");
                         throw new InterruptedException("Thread was interrupted during parsing.");
                     }
                     boolean firstCell = true;

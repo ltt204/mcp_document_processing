@@ -13,9 +13,9 @@ import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
 import tools.jackson.databind.ObjectMapper;
 
 public class Config {
-    public static ThreadPoolExecutor getJobExecutor() {
-        return new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
-                new LinkedBlockingQueue<Runnable>(2));
+    public static ThreadPoolExecutor getJobExecutor(int corePoolSize, int maximumPoolSize, int queueCapacity) {
+        return new ThreadPoolExecutor(corePoolSize, maximumPoolSize, 0L, TimeUnit.MILLISECONDS,
+                new LinkedBlockingQueue<Runnable>(queueCapacity));
     }
 
     public static ScheduledExecutorService getJobScheduler() {

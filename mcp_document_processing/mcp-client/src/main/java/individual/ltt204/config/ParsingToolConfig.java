@@ -12,7 +12,7 @@ public class ParsingToolConfig {
     public static void registerParsingTools() {
         PDFParsingService pdfParsingService = new PDFParsingService();
         ParserTool pdfParserTool = new ParserTool("pdf_parser", "Parses a PDF file and extracts text",
-                pdfParsingService, List.of("pdf"), 3_000);
+                pdfParsingService, List.of("pdf"), 5_000);
 
         XLSXParsingService xlsxParsingService = new XLSXParsingService();
         ParserTool xlsxParserTool = new ParserTool("xlsx_parser", "Parses an XLSX file and extracts data",

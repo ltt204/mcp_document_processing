@@ -17,7 +17,9 @@ public class PDFParsingService implements IParsingService {
             StringBuilder outputFilePathBuilder = new StringBuilder();
 
             for (int page = 1; page <= pdDocument.getNumberOfPages(); page++) {
+                System.out.println("PDFParsingService: Parsing page " + page + " of " + pdDocument.getNumberOfPages());
                 if (Thread.currentThread().isInterrupted()) {
+                    System.err.println("PDFParsingService: Thread was interrupted during parsing.");
                     throw new InterruptedException("Thread was interrupted during parsing.");
                 }
 

@@ -162,21 +162,21 @@ public class JobService {
                     .build();
         }
 
-        if (job.status() == JobStatus.ERROR) {
+        if (JobStatus.ERROR_STATES.contains(job.status())) {
             return CallToolResult.builder()
                     .isError(true)
-                    .addTextContent("Failed to complete job: " + job.result().get("error"))
+                    .addTextContent("Failed to complete job: " + job.result().get(job.status().getLabel()))
                     .build();
         }
 
-        if (job.status() == JobStatus.PENDING || job.status() == JobStatus.IN_PROGRESS) {
+        if (JobStatus.NON_FINAL_STATES.contains(job.status())) {
             return CallToolResult.builder()
                     .addTextContent("Job is not completed yet. Current status: " + job.status())
                     .addTextContent("Job ID: " + jobId)
                     .build();
         }
 
-        String content = job.result().get(job.status().getLabel().toLowerCase()).toString();
+        String content = job.result().get(job.status().getLabel()).toString();
         CallToolResult result = CallToolResult.builder()
                 .addTextContent(content)
                 .addTextContent("Job ID: " + jobId)
@@ -188,7 +188,10 @@ public class JobService {
     public CallToolResult cancelJob(String jobId) {
         Job job = jobStorageService.retrieve(jobId);
         if (job == null) {
-            throw new IllegalArgumentException("Job not found: " + jobId);
+            return CallToolResult.builder()
+                    .isError(true)
+                    .addTextContent("Job not found: " + jobId)
+                    .build();
         }
 
         if (job.status() == JobStatus.COMPLETED || job.status() == JobStatus.ERROR
@@ -211,13 +214,30 @@ public class JobService {
 
         boolean updated = jobStorageService.checkAndUpdate(
                 job.id().toString(),
-                job.WithResult(Map.of(JobStatus.CANCELLED.getLabel().toLowerCase(), "Job is cancelled!"))
+                job.WithResult(Map.of(JobStatus.CANCELLED.getLabel(), "Job is cancelled!"))
                         .WithStatus(JobStatus.CANCELLED));
 
+        var toolResult = CallToolResult.builder();
+
+        // Failed to update job status to CANCELLED
+        if (cancelled && !updated) {
+            // Check if the job status is already CANCELLED
+            if (jobStorageService.retrieve(jobId).status() != JobStatus.CANCELLED) {
+                // Failed to update job status to CANCELLED
+                toolResult.isError(true)
+                        .addTextContent("Failed to update job status to CANCELLED for job: " + jobId);
+            } else {
+                // Already CANCELLED
+                toolResult.addTextContent("Job status is already CANCELLED for job: " + jobId);
+            }
+
+            return toolResult.build();
+        }
+
         boolean success = cancelled && updated;
-        return CallToolResult.builder()
+        return toolResult
                 .isError(!success)
-                .addTextContent(success ? "Job cancelled successfully" : "Failed to cancel job")
+                .addTextContent(success ? "Job cancelled successfully." : "Failed to cancel job: " + jobId)
                 .build();
     }
 
@@ -273,7 +293,7 @@ public class JobService {
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
-                    job.WithResult(Map.of(JobStatus.COMPLETED.getLabel().toLowerCase(), result))
+                    job.WithResult(Map.of(JobStatus.COMPLETED.getLabel(), result))
                             .WithStatus(JobStatus.COMPLETED));
 
         } catch (IllegalArgumentException e) {
@@ -281,7 +301,7 @@ public class JobService {
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
-                    job.WithResult(Map.of(JobStatus.ERROR.getLabel().toLowerCase(), e.getMessage()))
+                    job.WithResult(Map.of(JobStatus.ERROR.getLabel(), e.getMessage()))
                             .WithStatus(JobStatus.ERROR));
 
         } catch (InterruptedException e) {
@@ -290,18 +310,20 @@ public class JobService {
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
-                    job.WithResult(Map.of(JobStatus.CANCELLED.getLabel().toLowerCase(), "Job was interrupted"))
+                    job.WithResult(Map.of(JobStatus.CANCELLED.getLabel(), "Job was interrupted"))
                             .WithStatus(JobStatus.CANCELLED));
 
         } catch (StatusRuntimeException e) {
-            System.err.println("WORKERERROR for job " + job.id() + ": " + e.getMessage());
+            System.err.println("WORKERERROR for job " + job.id() + ": " + e.getStatus().getCode() + " - "
+                    + WorkerError.getJobStatus(e.getStatus().getCode()).getLabel() + " - "
+                    + WorkerError.getMessage(e.getStatus().getCode()));
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
                     job.WithResult(
-                            Map.of(WorkerError.getJobStatus(e.getStatus().getCode()).name(),
+                            Map.of(WorkerError.getJobStatus(e.getStatus().getCode()).getLabel(),
                                     WorkerError.getMessage(e.getStatus().getCode())))
-                            .WithStatus(JobStatus.ERROR));
+                            .WithStatus(WorkerError.getJobStatus(e.getStatus().getCode())));
 
         }
     }
