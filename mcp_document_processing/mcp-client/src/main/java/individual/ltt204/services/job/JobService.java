@@ -5,7 +5,10 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+
+import org.jetbrains.annotations.TestOnly;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
@@ -26,7 +29,7 @@ public class JobService {
 
     private IStorageService<Job> jobStorageService;
     private IStorageService<Future<?>> futureStorageService;
-    private ExecutorService pool;
+    private ThreadPoolExecutor pool;
     private McpClient mcpClient;
     private final Object futureLifecycleLock = new Object();
 
@@ -40,7 +43,7 @@ public class JobService {
     public static class JobServiceBuilder {
         private IStorageService<Job> jobStorageService;
         private IStorageService<Future<?>> futureStorageService;
-        private ExecutorService pool;
+        private ThreadPoolExecutor pool;
         private McpClient mcpClient;
 
         public JobServiceBuilder jobStorageService(IStorageService<Job> jobStorageService) {
@@ -53,7 +56,7 @@ public class JobService {
             return this;
         }
 
-        public JobServiceBuilder pool(ExecutorService pool) {
+        public JobServiceBuilder pool(ThreadPoolExecutor pool) {
             this.pool = pool;
             return this;
         }
@@ -94,6 +97,8 @@ public class JobService {
             } catch (RejectedExecutionException e) {
                 jobStorageService.delete(job.id().toString());
                 futureStorageService.delete(job.id().toString());
+                System.err.println("Rejected execution for job " + job.id() + ";\n Current numbers of active futures: "
+                        + futureStorageService.getCount());
 
                 throw new IllegalStateException("Server busy, retry later");
             }
@@ -101,17 +106,6 @@ public class JobService {
 
     }
 
-    /**
-     * Submits a new job for processing
-     * In-process worker using ThreadPoolExecutor to handle job processing
-     * asynchronously. The job is stored in the job storage service and a future
-     * representing the job's execution is stored in the future storage service.
-     *
-     * @param filePath The path to the file to be processed.
-     * @return The ID of the submitted job.
-     * @throws IllegalStateException if the server is busy.
-     * @throws RuntimeException      if an error occurs during job submission.
-     */
     public String submitJob(String filePath) throws IllegalStateException, RuntimeException {
         Job job = new Job(
                 UUID.randomUUID(),
@@ -139,6 +133,7 @@ public class JobService {
 
     }
 
+    @TestOnly
     public int getJobCount() {
         return jobStorageService.getCount();
     }
@@ -219,7 +214,9 @@ public class JobService {
         }
 
         boolean cancelled = future.cancel(true);
+        System.err.println("Job " + jobId + " cancellation requested: " + cancelled);
         futureStorageService.delete(jobId);
+        pool.purge();
 
         boolean updated = jobStorageService.checkAndUpdate(
                 job.id().toString(),

@@ -1,6 +1,5 @@
 package individual.ltt204.config;
 
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledExecutorService;
@@ -14,7 +13,7 @@ import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
 import tools.jackson.databind.ObjectMapper;
 
 public class Config {
-    public static ExecutorService getJobExecutor() {
+    public static ThreadPoolExecutor getJobExecutor() {
         return new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
     }

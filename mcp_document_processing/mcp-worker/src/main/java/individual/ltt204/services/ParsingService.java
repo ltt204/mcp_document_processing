@@ -70,6 +70,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
                             ParsingResult.newBuilder()
                                     .setContent(result)
                                     .build());
+                    responseObserver.onCompleted();
                 } finally {
                     synchronized (futureStorageLock) {
                         futureStorageService.delete(request.getJobId());
@@ -95,8 +96,6 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
                                 .withDescription("Job was cancelled: " + e.getMessage())
                                 .withCause(e)
                                 .asRuntimeException());
-            } finally {
-                responseObserver.onCompleted();
             }
         }
 

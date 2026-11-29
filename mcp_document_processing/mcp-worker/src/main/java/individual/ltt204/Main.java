@@ -9,9 +9,6 @@ import individual.ltt204.config.ParsingToolConfig;
 import individual.ltt204.config.StorageConfig;
 import individual.ltt204.services.ParsingService;
 
-/**
- * Hello world!
- */
 public final class Main {
 
     public static void main(String[] args) throws IOException, InterruptedException {

@@ -46,7 +46,7 @@ import redis.clients.jedis.RedisClient;
 public class JobServiceRedisTest {
     private IStorageService<Job> jobStorageService;
     private IStorageService<Future<?>> futureStorageService;
-    private ExecutorService pool;
+    private ThreadPoolExecutor pool;
     private ScheduledExecutorService scheduler;
     private IParsingService slowParsingService;
     private JobService jobService;

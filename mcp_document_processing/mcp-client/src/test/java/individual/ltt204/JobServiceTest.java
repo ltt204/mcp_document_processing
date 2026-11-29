@@ -11,79 +11,46 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import individual.ltt204.config.TestConfig;
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
+import individual.ltt204.services.McpClient;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.IParsingService;
-import individual.ltt204.services.storage.ActiveFutureStorageService;
 import individual.ltt204.services.storage.IStorageService;
-import individual.ltt204.services.storage.JobStorageService;
-import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
-import individual.ltt204.services.storage.methods.KeyValueStore;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
-import redis.clients.jedis.RedisClient;
 
 public class JobServiceTest {
-    private IStorageService<Job> jobStorageService;
     private IStorageService<Future<?>> futureStorageService;
     private ExecutorService pool;
-    private ScheduledExecutorService scheduler;
     private IParsingService slowParsingService;
+    private McpClient mcpClient;
     private JobService jobService;
     private ToolRegistry toolRegistry;
     private CountDownLatch started;
     private CountDownLatch release;
     private AtomicInteger parserCalls;
-    private KeyValueStore<String, Job> jobStorage;
 
     @BeforeEach
     public void setUp() {
+        TestConfig.getRedisClient();
 
-        RedisClient redisClient = RedisClient.create(
-                System.getProperty("redis.url", "redis://:ltt204@localhost:6379"));
-        try {
-            Assumptions.assumeTrue("PONG".equals(redisClient.ping()),
-                    "Redis is not available at the configured redis.url");
-        } catch (RuntimeException exception) {
-            redisClient.close();
-            redisClient = null;
-            Assumptions.abort("Redis is not available at the configured redis.url");
-        }
-
-        parserCalls = new AtomicInteger(0);
-        jobStorage = new ConcurrentHashMapKeyValueStore<>();
-        jobStorageService = new JobStorageService(jobStorage);
-
-        futureStorageService = new ActiveFutureStorageService(new ConcurrentHashMapKeyValueStore<>());
-
-        pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
-                new LinkedBlockingQueue<Runnable>(2));
-        scheduler = Executors.newSingleThreadScheduledExecutor();
-        jobService = new JobService.JobServiceBuilder()
-                .jobStorageService(jobStorageService)
-                .futureStorageService(futureStorageService)
-                .pool(pool)
-                .mcpClient(null) // Not needed for this test
-                .build();
+        jobService = TestConfig.getJobService();
 
         started = new CountDownLatch(2);
         release = new CountDownLatch(1);
+
         slowParsingService = file -> {
             parserCalls.incrementAndGet();
 

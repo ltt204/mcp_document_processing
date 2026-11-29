@@ -13,7 +13,10 @@ public class ActiveFutureStorageService implements IStorageService<Future<?>> {
 
     @Override
     public Future<?> store(String key, Future<?> value) {
-        return futureStorage.putIfAbsent(key, value) ? value : null;
+        boolean success = futureStorage.putIfAbsent(key, value);
+        System.err.println("Size of futureStorage after storing: " + futureStorage.size());
+
+        return success ? value : null;
     }
 
     @Override
@@ -30,6 +33,7 @@ public class ActiveFutureStorageService implements IStorageService<Future<?>> {
     @Override
     public void delete(String key) {
         futureStorage.remove(key);
+        System.err.println("Size of futureStorage after deleting: " + futureStorage.size());
     }
 
     @Override

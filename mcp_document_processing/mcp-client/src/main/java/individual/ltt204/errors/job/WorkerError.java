@@ -2,6 +2,7 @@ package individual.ltt204.errors.job;
 
 public class WorkerError {
     private enum WorkerErrorCode {
+        INTERNAL("Internal error occurred in worker service:"),
         DEADLINE_EXCEEDED("Job processing timed out. Please try again."),
         UNAVAILABLE("Worker service is unavailable."),
         ABORTED("Job processing was aborted due to an error."),
@@ -9,6 +10,9 @@ public class WorkerError {
         RESOURCE_EXHAUSTED("Worker service resource exhausted."),
         INVALID_ARGUMENT("Invalid argument provided to worker service."),
         ALREADY_EXISTS("Resource already exists in worker service."),
+        UNKNOWN("Unknown error occurred in worker service."),
+        NOT_FOUND("Resource not found in worker service."),
+        UNIMPLEMENTED("Worker service method not implemented."),
         ;
 
         private final String message;
