@@ -2,6 +2,7 @@ package individual.ltt204.services;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.grpc.ParsingRequest;
@@ -130,8 +131,17 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
             });
 
             synchronized (futureStorageLock) {
-                Future<?> submittedJob = pool.submit(new ParsingJobRunner(request, responseObserver));
-                futureStorageService.store(request.getJobId(), submittedJob);
+                try {
+                    Future<?> submittedJob = pool.submit(new ParsingJobRunner(request, responseObserver));
+                    futureStorageService.store(request.getJobId(), submittedJob);
+                } catch (RejectedExecutionException e) {
+                    System.err.println("Job " + request.getJobId() + " was rejected: " + e.getMessage());
+                    responseObserver.onError(
+                            Status.RESOURCE_EXHAUSTED
+                                    .withDescription("Job was rejected: " + e.getMessage())
+                                    .withCause(e)
+                                    .asRuntimeException());
+                }
             }
 
         } catch (IllegalArgumentException e) {
