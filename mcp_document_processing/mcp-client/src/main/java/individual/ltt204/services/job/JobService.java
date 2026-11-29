@@ -2,7 +2,6 @@ package individual.ltt204.services.job;
 
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -83,15 +82,7 @@ public class JobService {
         jobStorageService.store(job.id().toString(), job);
         synchronized (futureLifecycleLock) {
             try {
-                Future<?> queuedJob = pool.submit(() -> {
-                    try {
-                        processJob(job);
-                    } finally {
-                        synchronized (futureLifecycleLock) {
-                            futureStorageService.delete(job.id().toString());
-                        }
-                    }
-                });
+                Future<?> queuedJob = pool.submit(new JobProcessingRunner(job));
                 futureStorageService.store(job.id().toString(), queuedJob);
 
             } catch (RejectedExecutionException e) {
@@ -308,7 +299,7 @@ public class JobService {
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
                     job.WithResult(
-                            Map.of(JobStatus.ERROR.getLabel().toLowerCase(),
+                            Map.of(WorkerError.getJobStatus(e.getStatus().getCode()).name(),
                                     WorkerError.getMessage(e.getStatus().getCode())))
                             .WithStatus(JobStatus.ERROR));
 
