@@ -77,6 +77,15 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
                         futureStorageService.delete(request.getJobId());
                     }
                 }
+            } catch (IllegalArgumentException e) {
+                System.err.println("Invalid argument for job " + request.getJobId() + ":\n" + e.getMessage());
+                Thread.currentThread().interrupt();
+
+                responseObserver.onError(
+                        Status.INVALID_ARGUMENT
+                                .withDescription("Invalid argument: " + e.getMessage())
+                                .withCause(e)
+                                .asRuntimeException());
             } catch (RuntimeException e) {
                 System.err.println("Error parsing the document for job " + request.getJobId() + ":\n" + e.getMessage());
                 Thread.currentThread().interrupt();
@@ -100,7 +109,8 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
             }
         }
 
-        private String processJob(String filePath) throws RuntimeException, InterruptedException {
+        private String processJob(String filePath)
+                throws RuntimeException, IllegalArgumentException, InterruptedException {
             // Set job status to inprogress
             if (Thread.currentThread().isInterrupted()) {
                 System.err.println("Throw InterruptedException for " + filePath);

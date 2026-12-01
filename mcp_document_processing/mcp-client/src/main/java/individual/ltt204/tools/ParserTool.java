@@ -23,13 +23,13 @@ public class ParserTool {
         this.timeout = timeout;
     }
 
-    public String execute(String filePath) throws RuntimeException, InterruptedException {
+    public String execute(String filePath) throws RuntimeException, IllegalArgumentException, InterruptedException {
         try {
 
             File file = new File(filePath);
             if (!file.exists()) {
                 System.err.println("File does not exist: " + filePath);
-                throw new RuntimeException("File does not exist: " + filePath);
+                throw new IllegalArgumentException("File does not exist: " + filePath);
             }
 
             return parsingService.parse(file);
