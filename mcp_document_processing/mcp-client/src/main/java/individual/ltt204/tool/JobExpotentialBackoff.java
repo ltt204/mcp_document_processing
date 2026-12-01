@@ -67,6 +67,7 @@ public class JobExpotentialBackoff extends ExpotentialBackoff {
                 task.run();
                 return; // Task succeeded, exit the method
             } catch (StatusRuntimeException e) {
+                retries++;
                 System.err.println("Caught StatusRuntimeException: " + e.getStatus().getCode() + " - "
                         + WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel() + " - "
                         + WorkerErrorCode.getMessage(e.getStatus().getCode()));
@@ -76,7 +77,6 @@ public class JobExpotentialBackoff extends ExpotentialBackoff {
 
                 Thread.sleep(delay);
                 delay = calculateDelay(retries);
-                retries++;
             }
         }
     }

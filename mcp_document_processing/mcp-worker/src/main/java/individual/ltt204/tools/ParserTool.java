@@ -30,6 +30,11 @@ public class ParserTool {
             throw new IllegalArgumentException("File does not exist: " + filePath);
         }
 
+        if (!file.canRead()) {
+            System.err.println("File is not readable: " + filePath);
+            throw new IllegalArgumentException("File is not readable: " + filePath);
+        }
+
         return parsingService.parse(file);
     }
 
