@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "individual.ltt204.grpc";
+
+message ParsingRequest {
+    string jobId = 1;
+    string filepath = 2;
+}
+
+message ParsingResult {
+    string content = 1;
+}
+
+service ParsingService {
+    rpc convert(ParsingRequest) returns (ParsingResult) {} 
+}
