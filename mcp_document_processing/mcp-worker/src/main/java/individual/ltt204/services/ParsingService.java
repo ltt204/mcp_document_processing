@@ -1,8 +1,9 @@
 package individual.ltt204.services;
 
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.grpc.ParsingRequest;
@@ -17,8 +18,9 @@ import io.grpc.stub.StreamObserver;
 
 public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
     private IStorageService<Future<?>> futureStorageService;
-    private ExecutorService pool;
+    private ThreadPoolExecutor pool;
     private final Object futureStorageLock = new Object();
+    private AtomicBoolean isCancelled = new AtomicBoolean(false);
 
     private ParsingService(newBuilder builder) {
         this.futureStorageService = builder.futureStorageService;
@@ -28,7 +30,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
     public static class newBuilder {
         // private IStorageService<Job> jobStorageService;
         private IStorageService<Future<?>> futureStorageService;
-        private ExecutorService pool;
+        private ThreadPoolExecutor pool;
 
         public newBuilder setJobStorageService(IStorageService<Job> jobStorageService) {
             // this.jobStorageService = jobStorageService;
@@ -40,7 +42,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
             return this;
         }
 
-        public newBuilder setPool(ExecutorService pool) {
+        public newBuilder setPool(ThreadPoolExecutor pool) {
             this.pool = pool;
             return this;
         }
@@ -62,20 +64,20 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
         @Override
         public void run() {
             try {
-                try {
-                    System.out.println("Thread " + Thread.currentThread().getName() + " is processing job "
-                            + request.getJobId() + " for file: " + request.getFilepath() + "\n\n");
+                System.out.println("Thread " + Thread.currentThread().getName() + " is processing job "
+                        + request.getJobId() + " for file: " + request.getFilepath() + "\n\n");
 
-                    String result = processJob(request.getFilepath());
+                String result = processJob(request.getFilepath());
+
+                if (!isCancelled.get()) {
                     responseObserver.onNext(
                             ParsingResult.newBuilder()
                                     .setContent(result)
                                     .build());
+
+                    System.out.println("Thread " + Thread.currentThread().getName() + " has completed job "
+                            + request.getJobId() + " for file: " + request.getFilepath() + "\n\n");
                     responseObserver.onCompleted();
-                } finally {
-                    synchronized (futureStorageLock) {
-                        futureStorageService.delete(request.getJobId());
-                    }
                 }
             } catch (IllegalArgumentException e) {
                 System.err.println("Invalid argument for job " + request.getJobId() + ":\n" + e.getMessage());
@@ -96,22 +98,26 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
                                 .withCause(e)
                                 .asRuntimeException());
             } catch (InterruptedException e) {
-                System.err.println(
-                        "Interrupted while parsing the document for job " + request.getJobId() + ":\n"
-                                + e.getMessage());
+                System.err.println("Interrupted while parsing the document for job " + request.getJobId() + ":\n"
+                        + e.getMessage());
                 Thread.currentThread().interrupt();
 
-                responseObserver.onError(
-                        Status.CANCELLED
-                                .withDescription("Job was cancelled: " + e.getMessage())
-                                .withCause(e)
-                                .asRuntimeException());
+                if (isCancelled.get()) {
+                    responseObserver.onError(
+                            Status.CANCELLED
+                                    .withDescription("Job was cancelled: " + e.getMessage())
+                                    .withCause(e)
+                                    .asRuntimeException());
+                }
+            } finally {
+                synchronized (futureStorageLock) {
+                    futureStorageService.delete(request.getJobId());
+                }
             }
         }
 
         private String processJob(String filePath)
                 throws RuntimeException, IllegalArgumentException, InterruptedException {
-            // Set job status to inprogress
             if (Thread.currentThread().isInterrupted()) {
                 System.err.println("Throw InterruptedException for " + filePath);
                 throw new InterruptedException("Job is cancelled");
@@ -131,18 +137,17 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
             ServerCallStreamObserver<ParsingResult> serverCallStreamObserver = (ServerCallStreamObserver<ParsingResult>) responseObserver;
             serverCallStreamObserver.setOnCancelHandler(() -> {
                 System.out.println("Client cancelled the request for job " + request.getJobId());
-                synchronized (futureStorageLock) {
-                    Future<?> future = futureStorageService.retrieve(request.getJobId());
-                    if (future != null) {
-                        future.cancel(true);
-                        futureStorageService.delete(request.getJobId());
-                    }
+                Future<?> future = futureStorageService.retrieve(request.getJobId());
+                isCancelled.set(true);
+                if (future != null) {
+                    future.cancel(true);
                 }
             });
 
             synchronized (futureStorageLock) {
                 try {
                     Future<?> submittedJob = pool.submit(new ParsingJobRunner(request, responseObserver));
+                    isCancelled.set(false);
                     futureStorageService.store(request.getJobId(), submittedJob);
                 } catch (RejectedExecutionException e) {
                     System.err.println("Job " + request.getJobId() + " was rejected: " + e.getMessage());
