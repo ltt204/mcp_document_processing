@@ -6,6 +6,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+import individual.ltt204.tool.ExpotentialBackoff;
+import individual.ltt204.tool.JobExpotentialBackoff;
 import io.github.cdimascio.dotenv.Dotenv;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
@@ -38,5 +40,15 @@ public class Config {
 
     public static Dotenv getDotenv() {
         return Dotenv.configure().ignoreIfMissing().load();
+    }
+
+    public static ExpotentialBackoff getExpotentialBackoff(
+            int maxRetries, long initialDelay, int factor, boolean jitter) {
+        return new JobExpotentialBackoff.newBuilder()
+                .setMaxRetries(maxRetries)
+                .setInitialDelay(initialDelay)
+                .setFactor(factor)
+                .setJitter(jitter)
+                .build();
     }
 }
