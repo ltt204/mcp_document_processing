@@ -4,16 +4,22 @@ In this, I have move the parsing to another process - a worker.
 Each worker can only proceed one job - this is because the phylosophy about "When the worker die, only the job is being processed die". So Im not allow the worker to queue any job. To parallelly process jobs, I will spin multiple process for it. 
 
 ## gRPC
-Why? gRPC provides built-in tools like Deadline or Streaming. With this project I use mostly Unary method so the Deadline is the most valuable for me. 
+gRPC is built on top of protobuf: protobuf tell us to define the contract or schema in the `.proto` file, and that schema provide a way to serialize object into the very efficient binary representation 
+
+![alt text](image.png)
+
+gRPC provides built-in tools like Deadline or Streaming. With this project I use mostly Unary method so the Deadline is the most valuable for me. 
 
 Also, the contract in `.proto` file which helps generating code for both worker and client. Two side following the contract and a small mismatch when passing argument can be detect at compile time. 
 
 ## The problem
-When working with gRPC, the mindset about synchronous request/resposne when working with REST is still there. 
+When working with gRPC, the mindset about synchronous request/response when working with REST is still there. 
 
 I mentioned about built-in tool - Deadline - which set a deadline for a worker, after a period of time, the job is cancelled. Client wont wait for it - Worker stop process it. 
 
-My thoughts was like: When the worker received the cancellation signal, it will response to the client. And when client received the response (the error one with status code is DEADLINE_EXCEEDED), it then send the job waiting in the queue. But not. 
+My thoughts was like: When the worker received the cancellation signal, it will response to the client. And when client received the response (the error one with status code is DEADLINE_EXCEEDED), it then send the job waiting in the queue. But not.
+
+P/S: Just for the DEADLINE_EXCEEDED or CANCELLED. Because these can be detected from client side so it can proactively throw the exception right away. For other like INVALID_ARGUMENT, or RESOURCE_EXHAUSTED, those are detected on server side so the client deffinitely need to wait for he error information.
 
 ```java
 public String convert(ParsingRequest request, long duration, TimeUnit timeUnit) throws StatusRuntimeException {
