@@ -3,13 +3,13 @@ package individual.ltt204.tool;
 /**
  * A class that implements exponential backoff with optional jitter.
  */
-public abstract class ExpotentialBackoff {
+public abstract class ExponentialBackoff {
     protected final int maxRetries;
     protected final long initialDelay;
     protected final int factor;
     protected final boolean jitter;
 
-    public ExpotentialBackoff(int maxRetries, long initialDelay, int factor, boolean jitter) {
+    public ExponentialBackoff(int maxRetries, long initialDelay, int factor, boolean jitter) {
         this.maxRetries = maxRetries;
         this.initialDelay = initialDelay;
         this.factor = factor;
