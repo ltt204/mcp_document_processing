@@ -49,5 +49,6 @@ buildNumber.properties
 .vscode/
 
 .env
+.env.docker
 
 # End of https://www.toptal.com/developers/gitignore/api/java,maven

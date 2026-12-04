@@ -15,5 +15,18 @@ run:
 run-worker:
 	java -jar $(WORKER_JAR)
 
+# Folder the containerised workers can read: make up DOCS_DIR=/absolute/path
+DOCS_DIR ?= $(CURDIR)/mcp-client/src/test/resources
+COMPOSE = DOCS_DIR="$(DOCS_DIR)" docker compose -f infra/docker-compose.yml
+
+up:
+	$(COMPOSE) up -d --build
+
+down:
+	$(COMPOSE) down
+
+logs:
+	$(COMPOSE) logs -f worker-1 worker-2
+
 mcp-inspector:
 	npx --yes --package=@modelcontextprotocol/inspector mcp-inspector java -jar $(CLIENT_JAR)
