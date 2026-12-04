@@ -1,0 +1,48 @@
+# Keeps the project name of the old root compose file, so its Redis volume is reused.
+name: mcp_document_processing
+
+x-worker: &worker
+  build:
+    context: ../
+    dockerfile: infra/Dockerfile
+  restart: unless-stopped
+  depends_on:
+    - redis
+  env_file: .env.docker
+  environment:
+    REDIS_HOST: redis # service name; localhost would mean the worker container itself
+  volumes:
+    # The client sends file paths, so documents must exist at the same path inside the worker.
+    - type: bind
+      source: ${DOCS_DIR:?set DOCS_DIR to an absolute path, or use "make up"}
+      target: ${DOCS_DIR}
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: redis-server
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass ltt204 --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+
+  worker-1:
+    <<: *worker
+    container_name: worker-1
+    ports:
+      - '50051:${WORKER_CONTAINER_PORT:?set WORKER_CONTAINER_PORT in .env.docker, or use "make up"}'
+
+  worker-2:
+    <<: *worker
+    container_name: worker-2
+    ports:
+      - '50052:${WORKER_CONTAINER_PORT:?set WORKER_CONTAINER_PORT in .env.docker, or use "make up"}'
+
+volumes:
+  redis_data:
+    driver: local

@@ -13,9 +13,9 @@ import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
 import individual.ltt204.errors.job.WorkerErrorCode;
 import individual.ltt204.grpc.ParsingRequest;
+import individual.ltt204.retry.ExponentialBackoff;
 import individual.ltt204.services.McpClient;
 import individual.ltt204.services.storage.IStorageService;
-import individual.ltt204.tool.ExpotentialBackoff;
 import individual.ltt204.tools.ToolRegistry;
 import io.grpc.StatusRuntimeException;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -31,7 +31,7 @@ public class JobService {
     private IStorageService<Future<?>> futureStorageService;
     private ThreadPoolExecutor pool;
     private McpClient mcpClient;
-    private ExpotentialBackoff expotentialBackoff;
+    private ExponentialBackoff expotentialBackoff;
     private final Object futureLifecycleLock = new Object();
 
     private JobService(newBuilder builder) {
@@ -47,7 +47,7 @@ public class JobService {
         private IStorageService<Future<?>> futureStorageService;
         private ThreadPoolExecutor pool;
         private McpClient mcpClient;
-        private ExpotentialBackoff expotentialBackoff;
+        private ExponentialBackoff expotentialBackoff;
 
         public newBuilder jobStorageService(IStorageService<Job> jobStorageService) {
             this.jobStorageService = jobStorageService;
@@ -69,7 +69,7 @@ public class JobService {
             return this;
         }
 
-        public newBuilder expotentialBackoff(ExpotentialBackoff expotentialBackoff) {
+        public newBuilder expotentialBackoff(ExponentialBackoff expotentialBackoff) {
             this.expotentialBackoff = expotentialBackoff;
             return this;
         }
@@ -106,6 +106,7 @@ public class JobService {
 
     }
 
+    @TestOnly
     public String submitJob(String filePath) throws IllegalStateException, RuntimeException {
         Job job = new Job(
                 UUID.randomUUID(),
@@ -296,7 +297,9 @@ public class JobService {
                     .setFilepath(filePath)
                     .build();
 
-            expotentialBackoff.executeWithBackoff(() -> {
+            expotentialBackoff.execute(() -> {
+                // worker = dispatcher.resolveJob(request)
+                // String result = worker.processJob(request, ...);
                 String result = mcpClient.convert(request,
                         ToolRegistry.getInstance().getToolTimeout(filePath),
                         TimeUnit.MILLISECONDS);

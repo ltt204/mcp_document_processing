@@ -1,15 +1,15 @@
-package individual.ltt204.tool;
+package individual.ltt204.retry;
 
 /**
  * A class that implements exponential backoff with optional jitter.
  */
-public abstract class ExpotentialBackoff {
+public abstract class ExponentialBackoff {
     protected final int maxRetries;
     protected final long initialDelay;
     protected final int factor;
     protected final boolean jitter;
 
-    public ExpotentialBackoff(int maxRetries, long initialDelay, int factor, boolean jitter) {
+    public ExponentialBackoff(int maxRetries, long initialDelay, int factor, boolean jitter) {
         this.maxRetries = maxRetries;
         this.initialDelay = initialDelay;
         this.factor = factor;
@@ -24,7 +24,7 @@ public abstract class ExpotentialBackoff {
         return delay;
     }
 
-    public void executeWithBackoff(Runnable task) throws InterruptedException {
+    public void execute(Runnable task) throws InterruptedException {
         int retries = 0;
         long delay = calculateDelay(retries);
 
@@ -37,7 +37,7 @@ public abstract class ExpotentialBackoff {
             System.err.println("Waiting for " + delay + " milliseconds before retrying...");
             try {
                 task.run();
-                return; // Task succeeded, exit the method
+                return;
             } catch (Exception e) {
                 retries++;
                 if (retries >= maxRetries) {

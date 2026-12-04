@@ -14,7 +14,7 @@ public final class Main {
     public static void main(String[] args) throws IOException, InterruptedException {
         ParsingToolConfig.registerParsingTools();
 
-        int port = 50051; // TODO: Make this configurable
+        int port = Integer.parseInt(Config.getDotenv().get("WORKER_CONTAINER_PORT", "50051"));
         ParsingService parsingService = new ParsingService.newBuilder()
                 .setJobStorageService(StorageConfig.getJobStorageService())
                 .setFutureStorageService(StorageConfig.getFutureActiveStorageService())
