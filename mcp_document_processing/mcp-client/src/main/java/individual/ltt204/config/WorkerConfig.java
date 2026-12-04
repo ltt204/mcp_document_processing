@@ -1,13 +1,23 @@
 package individual.ltt204.config;
 
+import java.util.Arrays;
+import java.util.List;
+
 import individual.ltt204.services.McpClient;
 import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
 
 public class WorkerConfig {
+    public static List<String> getWorkerAddresses() {
+        String addresses = Config.getDotenv().get("WORKER_ADDRESSES", "localhost:50051,localhost:50052");
+        return Arrays.asList(addresses.split(","));
+    }
+
+    @Deprecated
     public static ManagedChannel getManagedChannel() {
         String target = "localhost:50051"; // TODO: Replace with the actual server address
 
-        ManagedChannel channel = io.grpc.ManagedChannelBuilder.forTarget(target)
+        ManagedChannel channel = ManagedChannelBuilder.forTarget(target)
                 .usePlaintext()
                 .maxInboundMessageSize(10 * 1024 * 1024) // Set max message's size to 10 MB
                 .build();
@@ -18,5 +28,13 @@ public class WorkerConfig {
     public static McpClient getClient() {
         ManagedChannel channel = getManagedChannel();
         return new McpClient(channel);
+    }
+
+    public static McpClient getClient(String target) {
+        return new McpClient(
+                ManagedChannelBuilder.forTarget(target)
+                        .usePlaintext()
+                        .maxInboundMessageSize(10 * 1024 * 1024)
+                        .build());
     }
 }

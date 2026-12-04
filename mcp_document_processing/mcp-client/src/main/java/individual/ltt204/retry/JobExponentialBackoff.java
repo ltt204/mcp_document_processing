@@ -1,10 +1,10 @@
-package individual.ltt204.tool;
+package individual.ltt204.retry;
 
 import individual.ltt204.errors.job.WorkerErrorCode;
 import io.grpc.StatusRuntimeException;
 
-public class JobExpotentialBackoff extends ExpotentialBackoff {
-    private JobExpotentialBackoff(newBuilder builder) {
+public class JobExponentialBackoff extends ExponentialBackoff {
+    private JobExponentialBackoff(newBuilder builder) {
         super(
                 builder.maxRetries,
                 builder.initialDelay,
@@ -38,8 +38,8 @@ public class JobExpotentialBackoff extends ExpotentialBackoff {
             return this;
         }
 
-        public ExpotentialBackoff build() {
-            return new JobExpotentialBackoff(this);
+        public ExponentialBackoff build() {
+            return new JobExponentialBackoff(this);
         }
     }
 

@@ -1,4 +1,4 @@
-package individual.ltt204.tool;
+package individual.ltt204.retry;
 
 /**
  * A class that implements exponential backoff with optional jitter.
