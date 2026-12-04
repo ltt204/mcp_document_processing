@@ -1,7 +1,5 @@
 package individual.ltt204.tool;
 
-import java.util.List;
-
 import individual.ltt204.errors.job.WorkerErrorCode;
 import io.grpc.StatusRuntimeException;
 
@@ -52,7 +50,7 @@ public class JobExpotentialBackoff extends ExpotentialBackoff {
     }
 
     @Override
-    public void executeWithBackoff(Runnable task) throws InterruptedException {
+    public void execute(Runnable task) throws InterruptedException {
         int retries = 0;
         long delay = calculateDelay(retries);
 
@@ -65,7 +63,7 @@ public class JobExpotentialBackoff extends ExpotentialBackoff {
             System.err.println("Waiting for " + delay + " milliseconds before retrying...");
             try {
                 task.run();
-                return; // Task succeeded, exit the method
+                return;
             } catch (StatusRuntimeException e) {
                 retries++;
                 System.err.println("Caught StatusRuntimeException: " + e.getStatus().getCode() + " - "

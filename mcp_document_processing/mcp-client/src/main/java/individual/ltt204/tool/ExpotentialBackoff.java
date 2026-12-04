@@ -24,7 +24,7 @@ public abstract class ExpotentialBackoff {
         return delay;
     }
 
-    public void executeWithBackoff(Runnable task) throws InterruptedException {
+    public void execute(Runnable task) throws InterruptedException {
         int retries = 0;
         long delay = calculateDelay(retries);
 
@@ -37,7 +37,7 @@ public abstract class ExpotentialBackoff {
             System.err.println("Waiting for " + delay + " milliseconds before retrying...");
             try {
                 task.run();
-                return; // Task succeeded, exit the method
+                return;
             } catch (Exception e) {
                 retries++;
                 if (retries >= maxRetries) {

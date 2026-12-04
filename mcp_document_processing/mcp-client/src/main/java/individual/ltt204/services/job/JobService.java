@@ -106,6 +106,7 @@ public class JobService {
 
     }
 
+    @TestOnly
     public String submitJob(String filePath) throws IllegalStateException, RuntimeException {
         Job job = new Job(
                 UUID.randomUUID(),
@@ -296,7 +297,7 @@ public class JobService {
                     .setFilepath(filePath)
                     .build();
 
-            expotentialBackoff.executeWithBackoff(() -> {
+            expotentialBackoff.execute(() -> {
                 String result = mcpClient.convert(request,
                         ToolRegistry.getInstance().getToolTimeout(filePath),
                         TimeUnit.MILLISECONDS);
