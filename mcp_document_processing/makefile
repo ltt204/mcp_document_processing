@@ -17,7 +17,7 @@ run-worker:
 
 # Folder the containerised workers can read: make up DOCS_DIR=/absolute/path
 DOCS_DIR ?= $(CURDIR)/mcp-client/src/test/resources
-COMPOSE = DOCS_DIR="$(DOCS_DIR)" docker compose -f infra/docker-compose.yml
+COMPOSE = DOCS_DIR="$(DOCS_DIR)" docker compose --env-file infra/.env.docker -f infra/docker-compose.yml
 
 up:
 	$(COMPOSE) up -d --build

@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 
 import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
+import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.openxml4j.opc.PackageAccess;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.FormulaEvaluator;
@@ -17,7 +19,9 @@ public class XLSXParsingService implements IParsingService {
     @Override
     public String parse(File file) throws RuntimeException, InterruptedException {
 
-        try (Workbook workbook = new XSSFWorkbook(file)) {
+        // READ access: the default opens read-write and saves back into the input file on close.
+        try (OPCPackage pkg = OPCPackage.open(file, PackageAccess.READ);
+                Workbook workbook = new XSSFWorkbook(pkg)) {
             StringBuilder extractedText = new StringBuilder();
 
             DataFormatter formatter = new DataFormatter();

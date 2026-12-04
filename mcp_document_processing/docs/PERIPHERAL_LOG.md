@@ -33,6 +33,8 @@
 - `docker compose up --scale`: less YAML, but host ports become unpredictable for a static address list.
 - Run two jars on the host: no Docker, but needs a configurable worker port.
 
+**Follow-up:** `make` now passes `--env-file infra/.env.docker`. `env_file:` only sets variables inside the container; `${...}` in the YAML is read from the shell, `infra/.env` or `--env-file`. Renaming the file to `infra/.env` would also work, but would mean two env files or renaming the `env_file:` entry.
+
 ## 2026-12-04: XLSX parsing opens the file read-only (worker)
 
 **Done:** `XLSXParsingService` opens the package with `PackageAccess.READ`.

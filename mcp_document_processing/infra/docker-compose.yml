@@ -35,13 +35,13 @@ services:
     <<: *worker
     container_name: worker-1
     ports:
-      - "50051:50051"
+      - '50051:${WORKER_CONTAINER_PORT:?set WORKER_CONTAINER_PORT in .env.docker, or use "make up"}'
 
   worker-2:
     <<: *worker
     container_name: worker-2
     ports:
-      - "50052:50051"
+      - '50052:${WORKER_CONTAINER_PORT:?set WORKER_CONTAINER_PORT in .env.docker, or use "make up"}'
 
 volumes:
   redis_data:
