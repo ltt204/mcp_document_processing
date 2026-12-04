@@ -11,10 +11,11 @@ import org.jetbrains.annotations.TestOnly;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
-import individual.ltt204.errors.job.WorkerError;
+import individual.ltt204.errors.job.WorkerErrorCode;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.services.McpClient;
 import individual.ltt204.services.storage.IStorageService;
+import individual.ltt204.tool.ExpotentialBackoff;
 import individual.ltt204.tools.ToolRegistry;
 import io.grpc.StatusRuntimeException;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -30,38 +31,46 @@ public class JobService {
     private IStorageService<Future<?>> futureStorageService;
     private ThreadPoolExecutor pool;
     private McpClient mcpClient;
+    private ExpotentialBackoff expotentialBackoff;
     private final Object futureLifecycleLock = new Object();
 
-    private JobService(JobServiceBuilder builder) {
+    private JobService(newBuilder builder) {
         this.jobStorageService = builder.jobStorageService;
         this.futureStorageService = builder.futureStorageService;
         this.pool = builder.pool;
         this.mcpClient = builder.mcpClient;
+        this.expotentialBackoff = builder.expotentialBackoff;
     }
 
-    public static class JobServiceBuilder {
+    public static class newBuilder {
         private IStorageService<Job> jobStorageService;
         private IStorageService<Future<?>> futureStorageService;
         private ThreadPoolExecutor pool;
         private McpClient mcpClient;
+        private ExpotentialBackoff expotentialBackoff;
 
-        public JobServiceBuilder jobStorageService(IStorageService<Job> jobStorageService) {
+        public newBuilder jobStorageService(IStorageService<Job> jobStorageService) {
             this.jobStorageService = jobStorageService;
             return this;
         }
 
-        public JobServiceBuilder futureStorageService(IStorageService<Future<?>> futureStorageService) {
+        public newBuilder futureStorageService(IStorageService<Future<?>> futureStorageService) {
             this.futureStorageService = futureStorageService;
             return this;
         }
 
-        public JobServiceBuilder pool(ThreadPoolExecutor pool) {
+        public newBuilder pool(ThreadPoolExecutor pool) {
             this.pool = pool;
             return this;
         }
 
-        public JobServiceBuilder mcpClient(McpClient mcpClient) {
+        public newBuilder mcpClient(McpClient mcpClient) {
             this.mcpClient = mcpClient;
+            return this;
+        }
+
+        public newBuilder expotentialBackoff(ExpotentialBackoff expotentialBackoff) {
+            this.expotentialBackoff = expotentialBackoff;
             return this;
         }
 
@@ -287,14 +296,16 @@ public class JobService {
                     .setFilepath(filePath)
                     .build();
 
-            String result = mcpClient.convert(request,
-                    ToolRegistry.getInstance().getToolTimeout(filePath),
-                    TimeUnit.MILLISECONDS);
+            expotentialBackoff.executeWithBackoff(() -> {
+                String result = mcpClient.convert(request,
+                        ToolRegistry.getInstance().getToolTimeout(filePath),
+                        TimeUnit.MILLISECONDS);
 
-            jobStorageService.checkAndUpdate(
-                    job.id().toString(),
-                    job.WithResult(Map.of(JobStatus.COMPLETED.getLabel(), result))
-                            .WithStatus(JobStatus.COMPLETED));
+                jobStorageService.checkAndUpdate(
+                        job.id().toString(),
+                        job.WithResult(Map.of(JobStatus.COMPLETED.getLabel(), result))
+                                .WithStatus(JobStatus.COMPLETED));
+            });
 
         } catch (IllegalArgumentException e) {
             System.err.println("Error processing job " + job.id() + ": " + e.getMessage());
@@ -315,15 +326,15 @@ public class JobService {
 
         } catch (StatusRuntimeException e) {
             System.err.println("WORKERERROR for job " + job.id() + ": " + e.getStatus().getCode() + " - "
-                    + WorkerError.getJobStatus(e.getStatus().getCode()).getLabel() + " - "
-                    + WorkerError.getMessage(e.getStatus().getCode()));
+                    + WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel() + " - "
+                    + WorkerErrorCode.getMessage(e.getStatus().getCode()));
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
                     job.WithResult(
-                            Map.of(WorkerError.getJobStatus(e.getStatus().getCode()).getLabel(),
-                                    WorkerError.getMessage(e.getStatus().getCode())))
-                            .WithStatus(WorkerError.getJobStatus(e.getStatus().getCode())));
+                            Map.of(WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel(),
+                                    WorkerErrorCode.getMessage(e.getStatus().getCode())))
+                            .WithStatus(WorkerErrorCode.getJobStatus(e.getStatus().getCode())));
 
         }
     }
