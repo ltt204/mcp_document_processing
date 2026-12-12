@@ -6,6 +6,7 @@ import java.util.List;
 import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.services.clients.McpClientRegistry;
 import individual.ltt204.services.job.JobDispatcher;
+import individual.ltt204.utils.ConnectionTester;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 
@@ -37,10 +38,17 @@ public class WorkerConfig {
     }
 
     public static McpClient getClient(String target) {
+
+        if (!ConnectionTester.canConnect(target, 3)) {
+            System.err.println(
+                    "Warning: Unable to connect to target: " + target + ". The client may not function properly.");
+            return null;
+        }
+
         return new McpClient(
                 ManagedChannelBuilder.forTarget(target)
                         .usePlaintext()
-                        .maxInboundMessageSize(10 * 1024 * 1024)
+                        .maxInboundMessageSize(10 * 1024 * 1024) // Set max message's size to 10 MB
                         .build());
     }
 
@@ -54,6 +62,9 @@ public class WorkerConfig {
         List<String> workerAddresses = getWorkerAddresses();
         for (String address : workerAddresses) {
             McpClient client = getClient(address);
+            if (client == null) {
+                continue;
+            }
             registry.registerClient(address, client);
         }
     }

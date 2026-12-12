@@ -46,7 +46,6 @@ public enum WorkerErrorCode {
 
     public static List<WorkerErrorCode> getRetryableStatuses() {
         return List.of(
-                WorkerErrorCode.INTERNAL,
                 WorkerErrorCode.UNAVAILABLE,
                 WorkerErrorCode.ABORTED,
                 WorkerErrorCode.RESOURCE_EXHAUSTED);
