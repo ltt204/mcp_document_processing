@@ -8,7 +8,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assumptions;
 
 import individual.ltt204.entities.Job;
-import individual.ltt204.fakes.FakeMcpClient;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.storage.ActiveFutureStorageService;
 import individual.ltt204.services.storage.IStorageService;
@@ -41,11 +40,10 @@ public class TestConfig {
 
         ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
-        JobService jobService = new JobService.newBuilder()
+        JobService jobService = JobService.newBuilder()
                 .jobStorageService(jobStorageService)
                 .futureStorageService(futureStorageService)
                 .pool(pool)
-                .mcpClient(new FakeMcpClient(null)) // Not needed for this test
                 .build();
 
         return jobService;

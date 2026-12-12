@@ -1,4 +1,4 @@
-package individual.ltt204.services;
+package individual.ltt204.services.clients;
 
 import java.util.concurrent.TimeUnit;
 

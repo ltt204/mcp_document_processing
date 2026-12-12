@@ -4,6 +4,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.function.Predicate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import individual.ltt204.config.Config;
 import redis.clients.jedis.AbstractTransaction;
 import redis.clients.jedis.RedisClient;
@@ -15,6 +18,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
+    private static final Logger log = LoggerFactory.getLogger(RedisKeyValueStore.class);
     private final RedisClient redisClient;
     private final String keyPrefix;
     private final ObjectMapper objectMapper = Config.getObjectMapper();
@@ -66,7 +70,7 @@ public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
 
                 return true;
             } catch (Exception e) {
-                System.err.println("Error during computeIfPresent: " + e.getMessage());
+                log.error("Error during computeIfPresent: " + e.getMessage());
                 try {
                     Thread.sleep(100); // Sleep for 100 milliseconds before retrying
                 } catch (InterruptedException ie) {
@@ -106,7 +110,7 @@ public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
                 return false;
             } catch (Exception e) {
                 // Handle the exception (e.g., log it)
-                System.err.println("Error during computeIfPresent: " + e.getMessage());
+                log.error("Error during computeIfPresent: " + e.getMessage());
                 // Optionally, you can add a small delay before retrying
                 try {
                     Thread.sleep(100); // Sleep for 100 milliseconds before retrying
@@ -142,7 +146,7 @@ public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
                 return true;
             } catch (Exception e) {
                 // Handle the exception (e.g., log it)
-                System.err.println("Error during compute: " + e.getMessage());
+                log.error("Error during compute: " + e.getMessage());
                 // Optionally, you can add a small delay before retrying
                 try {
                     Thread.sleep(100); // Sleep for 100 milliseconds before retrying
@@ -184,6 +188,7 @@ public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
             String redisKey = keyPrefix + key.toString();
             redisClient.del(redisKey);
         } catch (Exception e) {
+            log.error("Error during remove operation: " + e.getMessage());
             throw new RuntimeException("Error during remove operation: " + e.getMessage(), e);
         }
     }
@@ -198,6 +203,7 @@ public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
             uniqueKeys.addAll(result.getResult());
             return uniqueKeys.size();
         } catch (Exception e) {
+            log.error("Error during size operation: " + e.getMessage());
             throw new RuntimeException("Error during size operation: " + e.getMessage(), e);
         }
     }

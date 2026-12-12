@@ -1,9 +1,14 @@
 package individual.ltt204.retry;
 
+import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
+
 import individual.ltt204.errors.job.WorkerErrorCode;
 import io.grpc.StatusRuntimeException;
 
 public class JobExponentialBackoff extends ExponentialBackoff {
+    private static final Logger log = LoggerFactory.getLogger(JobExponentialBackoff.class);
+
     private JobExponentialBackoff(newBuilder builder) {
         super(
                 builder.maxRetries,
@@ -44,13 +49,11 @@ public class JobExponentialBackoff extends ExponentialBackoff {
     }
 
     private boolean isRetryableStatus(String errorCode) {
-        System.err.println("Checking if error code " + errorCode + " is retryable...");
-        System.err.println("Retryable statuses: " + WorkerErrorCode.valueOf(errorCode));
         return WorkerErrorCode.getRetryableStatuses().contains(WorkerErrorCode.valueOf(errorCode));
     }
 
     @Override
-    public void execute(Runnable task) throws InterruptedException {
+    public void execute(Runnable task) throws InterruptedException, RuntimeException {
         int retries = 0;
         long delay = calculateDelay(retries);
 
@@ -59,15 +62,15 @@ public class JobExponentialBackoff extends ExponentialBackoff {
         }
 
         while (retries < maxRetries) {
-            System.err.println("Attempt " + (retries + 1) + " of " + maxRetries);
-            System.err.println("Waiting for " + delay + " milliseconds before retrying...");
+            log.info("Attempt " + (retries + 1) + " of " + maxRetries + "\nWaiting for " + delay
+                    + " milliseconds before retrying...");
             try {
                 task.run();
                 return;
             } catch (StatusRuntimeException e) {
                 retries++;
-                System.err.println("Caught StatusRuntimeException: " + e.getStatus().getCode() + " - "
-                        + WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel() + " - "
+                log.info("Caught StatusRuntimeException: " + e.getStatus().getCode() + "\n - "
+                        + WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel() + "\n - "
                         + WorkerErrorCode.getMessage(e.getStatus().getCode()));
                 if (retries >= maxRetries || !isRetryableStatus(e.getStatus().getCode().name())) {
                     throw e;

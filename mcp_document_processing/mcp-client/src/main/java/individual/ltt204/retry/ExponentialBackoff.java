@@ -1,9 +1,14 @@
 package individual.ltt204.retry;
 
+import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
+
 /**
  * A class that implements exponential backoff with optional jitter.
  */
 public abstract class ExponentialBackoff {
+    private static final Logger log = LoggerFactory.getLogger(ExponentialBackoff.class);
+
     protected final int maxRetries;
     protected final long initialDelay;
     protected final int factor;
@@ -33,15 +38,15 @@ public abstract class ExponentialBackoff {
         }
 
         while (retries < maxRetries) {
-            System.err.println("Attempt " + (retries + 1) + " of " + maxRetries);
-            System.err.println("Waiting for " + delay + " milliseconds before retrying...");
+            log.info("Attempt " + (retries + 1) + " of " + maxRetries);
+            log.info("Waiting for " + delay + " milliseconds before retrying...");
             try {
                 task.run();
                 return;
             } catch (Exception e) {
                 retries++;
                 if (retries >= maxRetries) {
-                    System.err.println("Max retries reached. Task failed. Exception: " + e.getMessage());
+                    log.info("Max retries reached. Task failed. Exception: " + e.getMessage());
                     throw new RuntimeException("Max retries reached. Task failed.", e);
                 }
                 Thread.sleep(delay);
