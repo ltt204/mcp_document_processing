@@ -8,13 +8,15 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import org.jetbrains.annotations.TestOnly;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
 import individual.ltt204.errors.job.WorkerErrorCode;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.retry.ExponentialBackoff;
-import individual.ltt204.services.McpClient;
+import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.services.storage.IStorageService;
 import individual.ltt204.tools.ToolRegistry;
 import io.grpc.StatusRuntimeException;
@@ -26,11 +28,13 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
  * retrieving, and deleting jobs, as well as checking their status and results.
  */
 public class JobService {
+    private static final Logger log = LoggerFactory.getLogger(JobService.class);
 
     private IStorageService<Job> jobStorageService;
     private IStorageService<Future<?>> futureStorageService;
     private ThreadPoolExecutor pool;
     private McpClient mcpClient;
+    private JobDispatcher jobDispatcher;
     private ExponentialBackoff expotentialBackoff;
     private final Object futureLifecycleLock = new Object();
 
@@ -39,6 +43,7 @@ public class JobService {
         this.futureStorageService = builder.futureStorageService;
         this.pool = builder.pool;
         this.mcpClient = builder.mcpClient;
+        this.jobDispatcher = builder.jobDispatcher;
         this.expotentialBackoff = builder.expotentialBackoff;
     }
 
@@ -47,6 +52,7 @@ public class JobService {
         private IStorageService<Future<?>> futureStorageService;
         private ThreadPoolExecutor pool;
         private McpClient mcpClient;
+        private JobDispatcher jobDispatcher;
         private ExponentialBackoff expotentialBackoff;
 
         public newBuilder jobStorageService(IStorageService<Job> jobStorageService) {
@@ -74,6 +80,11 @@ public class JobService {
             return this;
         }
 
+        public newBuilder dispatcher(JobDispatcher jobDispatcher) {
+            this.jobDispatcher = jobDispatcher;
+            return this;
+        }
+
         public JobService build() {
             return new JobService(this);
         }
@@ -88,16 +99,17 @@ public class JobService {
                 "Job for file: " + filePath,
                 "Processing file: " + filePath);
 
+        log.info("Submitting job " + job.id() + " for file: " + filePath);
         jobStorageService.store(job.id().toString(), job);
         synchronized (futureLifecycleLock) {
             try {
                 Future<?> queuedJob = pool.submit(new JobProcessingRunner(job));
                 futureStorageService.store(job.id().toString(), queuedJob);
-
             } catch (RejectedExecutionException e) {
                 jobStorageService.delete(job.id().toString());
                 futureStorageService.delete(job.id().toString());
-                System.err.println("Rejected execution for job " + job.id() + ";\n Current numbers of active futures: "
+
+                log.error("Rejected execution for job " + job.id() + ";\n Current numbers of active futures: "
                         + futureStorageService.getCount());
 
                 throw new IllegalStateException("Server busy, retry later");
@@ -123,6 +135,8 @@ public class JobService {
                 futureStorageService.store(job.id().toString(), queuedJob);
 
             } catch (RejectedExecutionException e) {
+                log.error("Rejected execution for job " + job.id() + ";\n Current numbers of active futures: "
+                        + futureStorageService.getCount());
                 jobStorageService.delete(job.id().toString());
                 futureStorageService.delete(job.id().toString());
 
@@ -216,9 +230,9 @@ public class JobService {
         if (future == null) {
             throw new IllegalArgumentException("Future not found for job: " + jobId);
         }
-
+        log.info("Cancelling job " + jobId);
         boolean cancelled = future.cancel(true);
-        System.err.println("Job " + jobId + " cancellation requested: " + cancelled);
+        log.info("Job " + jobId + " cancellation requested: " + cancelled);
         futureStorageService.delete(jobId);
         pool.purge();
 
@@ -296,11 +310,10 @@ public class JobService {
                     .setJobId(job.id().toString())
                     .setFilepath(filePath)
                     .build();
+            McpClient client = jobDispatcher.dispatchJob(job);
 
             expotentialBackoff.execute(() -> {
-                // worker = dispatcher.resolveJob(request)
-                // String result = worker.processJob(request, ...);
-                String result = mcpClient.convert(request,
+                String result = client.convert(request,
                         ToolRegistry.getInstance().getToolTimeout(filePath),
                         TimeUnit.MILLISECONDS);
 
@@ -311,7 +324,7 @@ public class JobService {
             });
 
         } catch (IllegalArgumentException e) {
-            System.err.println("Error processing job " + job.id() + ": " + e.getMessage());
+            log.error("Error processing job " + job.id() + ": " + e.getMessage());
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),
@@ -319,7 +332,7 @@ public class JobService {
                             .WithStatus(JobStatus.ERROR));
 
         } catch (InterruptedException e) {
-            System.err.println("Job processing was interrupted for job " + job.id() + ": " + e.getMessage());
+            log.error("Job processing was interrupted for job " + job.id() + ": " + e.getMessage());
             Thread.currentThread().interrupt(); // Restore interrupted status
 
             jobStorageService.checkAndUpdate(
@@ -328,7 +341,7 @@ public class JobService {
                             .WithStatus(JobStatus.CANCELLED));
 
         } catch (StatusRuntimeException e) {
-            System.err.println("WORKERERROR for job " + job.id() + ": " + e.getStatus().getCode() + " - "
+            log.error("WORKERERROR for job " + job.id() + ": " + e.getStatus().getCode() + " - "
                     + WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel() + " - "
                     + WorkerErrorCode.getMessage(e.getStatus().getCode()));
 

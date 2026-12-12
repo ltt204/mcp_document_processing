@@ -3,7 +3,9 @@ package individual.ltt204.config;
 import java.util.Arrays;
 import java.util.List;
 
-import individual.ltt204.services.McpClient;
+import individual.ltt204.services.clients.McpClient;
+import individual.ltt204.services.clients.McpClientRegistry;
+import individual.ltt204.services.job.JobDispatcher;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 
@@ -36,5 +38,19 @@ public class WorkerConfig {
                         .usePlaintext()
                         .maxInboundMessageSize(10 * 1024 * 1024)
                         .build());
+    }
+
+    public static JobDispatcher getJobDispatcher() {
+        return new JobDispatcher();
+    }
+
+    public static void registerMcpClients() {
+        McpClientRegistry registry = McpClientRegistry.getInstance();
+
+        List<String> workerAddresses = getWorkerAddresses();
+        for (String address : workerAddresses) {
+            McpClient client = getClient(address);
+            registry.registerClient(address, client);
+        }
     }
 }

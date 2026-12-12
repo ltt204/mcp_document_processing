@@ -19,13 +19,15 @@ public final class Main {
 
     public static McpSyncServer createMcpSyncServerSession() {
         ParsingToolConfig.registerParsingTools();
+        WorkerConfig.registerMcpClients();
 
         JobService jobService = new newBuilder()
                 .jobStorageService(StorageConfig.getJobStorageService())
                 .futureStorageService(StorageConfig.getFutureActiveStorageService())
-                .pool(Config.getJobExecutor(1, 1, 4))
+                .pool(Config.getJobExecutor(2, 2, 4))
                 .mcpClient(WorkerConfig.getClient())
                 .expotentialBackoff(Config.getExpotentialBackoff(3, 1000, 2, true))
+                .dispatcher(WorkerConfig.getJobDispatcher())
                 .build();
 
         JobTools jobTools = new JobTools(jobService, StorageConfig.getCallEntryStorageService());

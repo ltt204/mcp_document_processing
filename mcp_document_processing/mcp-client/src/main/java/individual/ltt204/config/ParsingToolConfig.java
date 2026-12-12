@@ -20,7 +20,7 @@ public class ParsingToolConfig {
 
         IParsingService slowParser = file -> {
             try {
-                Thread.sleep(3_000);
+                Thread.sleep(6_000);
             } catch (InterruptedException e) {
                 throw e;
             }
