@@ -8,7 +8,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assumptions;
 
 import individual.ltt204.entities.Job;
-import individual.ltt204.fakes.FakeMcpClient;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.storage.ActiveFutureStorageService;
 import individual.ltt204.services.storage.IStorageService;
@@ -45,7 +44,6 @@ public class TestConfig {
                 .jobStorageService(jobStorageService)
                 .futureStorageService(futureStorageService)
                 .pool(pool)
-                .mcpClient(new FakeMcpClient(null)) // Not needed for this test
                 .build();
 
         return jobService;

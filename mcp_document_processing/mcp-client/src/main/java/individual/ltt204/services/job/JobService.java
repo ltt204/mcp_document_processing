@@ -33,7 +33,6 @@ public class JobService {
     private IStorageService<Job> jobStorageService;
     private IStorageService<Future<?>> futureStorageService;
     private ThreadPoolExecutor pool;
-    private McpClient mcpClient;
     private JobDispatcher jobDispatcher;
     private ExponentialBackoff expotentialBackoff;
     private final Object futureLifecycleLock = new Object();
@@ -42,7 +41,6 @@ public class JobService {
         this.jobStorageService = builder.jobStorageService;
         this.futureStorageService = builder.futureStorageService;
         this.pool = builder.pool;
-        this.mcpClient = builder.mcpClient;
         this.jobDispatcher = builder.jobDispatcher;
         this.expotentialBackoff = builder.expotentialBackoff;
     }
@@ -51,7 +49,6 @@ public class JobService {
         private IStorageService<Job> jobStorageService;
         private IStorageService<Future<?>> futureStorageService;
         private ThreadPoolExecutor pool;
-        private McpClient mcpClient;
         private JobDispatcher jobDispatcher;
         private ExponentialBackoff expotentialBackoff;
 
@@ -67,11 +64,6 @@ public class JobService {
 
         public newBuilder pool(ThreadPoolExecutor pool) {
             this.pool = pool;
-            return this;
-        }
-
-        public newBuilder mcpClient(McpClient mcpClient) {
-            this.mcpClient = mcpClient;
             return this;
         }
 
@@ -341,9 +333,7 @@ public class JobService {
                             .WithStatus(JobStatus.CANCELLED));
 
         } catch (StatusRuntimeException e) {
-            log.error("WORKERERROR for job " + job.id() + ": " + e.getStatus().getCode() + " - "
-                    + WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel() + " - "
-                    + WorkerErrorCode.getMessage(e.getStatus().getCode()));
+            log.error("WORKERERROR for job " + job.id() + ": " + e.getMessage());
 
             jobStorageService.checkAndUpdate(
                     job.id().toString(),

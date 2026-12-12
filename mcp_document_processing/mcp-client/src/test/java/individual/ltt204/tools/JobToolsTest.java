@@ -82,7 +82,6 @@ public class JobToolsTest {
                 .jobStorageService(jobStorageService)
                 .futureStorageService(futureStorageService)
                 .pool(pool)
-                .mcpClient(null) // Not needed for this test
                 .build();
     }
 

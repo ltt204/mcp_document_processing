@@ -3,7 +3,7 @@ package individual.ltt204.fakes;
 import java.util.concurrent.TimeUnit;
 
 import individual.ltt204.grpc.ParsingRequest;
-import individual.ltt204.services.McpClient;
+import individual.ltt204.services.clients.McpClient;
 import io.grpc.ManagedChannel;
 import io.grpc.StatusRuntimeException;
 

@@ -25,7 +25,6 @@ public final class Main {
                 .jobStorageService(StorageConfig.getJobStorageService())
                 .futureStorageService(StorageConfig.getFutureActiveStorageService())
                 .pool(Config.getJobExecutor(2, 2, 4))
-                .mcpClient(WorkerConfig.getClient())
                 .expotentialBackoff(Config.getExpotentialBackoff(3, 1000, 2, true))
                 .dispatcher(WorkerConfig.getJobDispatcher())
                 .build();

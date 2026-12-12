@@ -85,7 +85,6 @@ public class JobServiceRedisTest {
                 .jobStorageService(jobStorageService)
                 .futureStorageService(futureStorageService)
                 .pool(pool)
-                .mcpClient(null) // Not needed for this test
                 .build();
 
         started = new CountDownLatch(2);
