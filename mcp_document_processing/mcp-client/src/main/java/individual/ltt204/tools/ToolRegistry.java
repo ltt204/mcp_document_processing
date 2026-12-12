@@ -1,12 +1,13 @@
 package individual.ltt204.tools;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class ToolRegistry {
-    private static ToolRegistry instance;
-    private static Map<String, ParserTool> tools;
+    private static volatile ToolRegistry instance;
+    private static volatile Map<String, ParserTool> tools;
 
     ToolRegistry() {
         // Private constructor to prevent instantiation
@@ -14,8 +15,12 @@ public class ToolRegistry {
 
     public static ToolRegistry getInstance() {
         if (instance == null) {
-            instance = new ToolRegistry();
-            tools = new java.util.HashMap<>();
+            synchronized (ToolRegistry.class) {
+                if (instance == null) {
+                    instance = new ToolRegistry();
+                    tools = new HashMap<>();
+                }
+            }
         }
         return instance;
     }

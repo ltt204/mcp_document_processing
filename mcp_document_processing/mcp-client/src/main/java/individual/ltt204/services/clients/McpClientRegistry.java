@@ -3,18 +3,21 @@ package individual.ltt204.services.clients;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class McpClientRegistry {
-    private static McpClientRegistry instance;
-    private static ConcurrentHashMap<String, McpClient> mcpClient;
-
-    static {
-        instance = new McpClientRegistry();
-        mcpClient = new ConcurrentHashMap<>();
-    }
+    private static volatile McpClientRegistry instance;
+    private static volatile ConcurrentHashMap<String, McpClient> mcpClient;
 
     McpClientRegistry() {
     }
 
     public static McpClientRegistry getInstance() {
+        if (instance == null) {
+            synchronized (McpClientRegistry.class) {
+                if (instance == null) {
+                    instance = new McpClientRegistry();
+                    mcpClient = new ConcurrentHashMap<>();
+                }
+            }
+        }
         return instance;
     }
 
