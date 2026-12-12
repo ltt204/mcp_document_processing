@@ -6,14 +6,15 @@ public class McpClientRegistry {
     private static McpClientRegistry instance;
     private static ConcurrentHashMap<String, McpClient> mcpClient;
 
+    static {
+        instance = new McpClientRegistry();
+        mcpClient = new ConcurrentHashMap<>();
+    }
+
     McpClientRegistry() {
     }
 
     public static McpClientRegistry getInstance() {
-        if (instance == null) {
-            instance = new McpClientRegistry();
-            mcpClient = new ConcurrentHashMap<>();
-        }
         return instance;
     }
 
