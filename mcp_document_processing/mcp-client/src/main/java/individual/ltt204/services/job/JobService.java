@@ -32,9 +32,7 @@ public class JobService {
 
     private IStorageService<Job> jobStorageService;
     private IStorageService<Future<?>> futureStorageService;
-    private ThreadPoolExecutor pool;<<<<<<<HEAD=======
-    private McpClient mcpClient;>>>>>>>87de72f (feat: job dispatching with round-robin)
-
+    private ThreadPoolExecutor pool;
     private JobDispatcher jobDispatcher;
     private ExponentialBackoff expotentialBackoff;
     private final Object futureLifecycleLock = new Object();
@@ -54,9 +52,7 @@ public class JobService {
     public static class Builder {
         private IStorageService<Job> jobStorageService;
         private IStorageService<Future<?>> futureStorageService;
-        private ThreadPoolExecutor pool;<<<<<<<HEAD=======
-        private McpClient mcpClient;>>>>>>>87de72f (feat: job dispatching with round-robin)
-
+        private ThreadPoolExecutor pool;
         private JobDispatcher jobDispatcher;
         private ExponentialBackoff expotentialBackoff;
 
@@ -81,11 +77,6 @@ public class JobService {
         }
 
         public Builder dispatcher(JobDispatcher jobDispatcher) {
-            this.jobDispatcher = jobDispatcher;
-            return this;
-        }
-
-        public newBuilder dispatcher(JobDispatcher jobDispatcher) {
             this.jobDispatcher = jobDispatcher;
             return this;
         }
@@ -315,7 +306,6 @@ public class JobService {
                     .setJobId(job.id().toString())
                     .setFilepath(filePath)
                     .build();
-            McpClient client = jobDispatcher.dispatchJob(job);
 
             // Execute the job with exponential backoff to handle transient errors.
             // At every retry, the job will be dispatched to the next worker and the result
