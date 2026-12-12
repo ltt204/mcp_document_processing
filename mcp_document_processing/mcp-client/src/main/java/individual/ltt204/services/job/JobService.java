@@ -349,6 +349,13 @@ public class JobService {
                                     WorkerErrorCode.getMessage(e.getStatus().getCode())))
                             .WithStatus(WorkerErrorCode.getJobStatus(e.getStatus().getCode())));
 
+        } catch (RuntimeException e) {
+            log.error("No workers available!");
+
+            jobStorageService.checkAndUpdate(
+                    job.id().toString(),
+                    job.WithStatus(JobStatus.ERROR)
+                            .WithResult(Map.of(JobStatus.ERROR.getLabel(), "Server is not available!")));
         }
     }
 }

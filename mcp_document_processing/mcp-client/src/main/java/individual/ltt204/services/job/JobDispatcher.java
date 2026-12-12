@@ -17,7 +17,13 @@ public class JobDispatcher {
     }
 
     public McpClient dispatchJob(Job job) {
-        int index = Math.floorMod(roundRobinCounter.getAndIncrement(), McpClientRegistry.getInstance().size());
+        int workersSize = McpClientRegistry.getInstance().size();
+        if (workersSize == 0) {
+            log.error("No available workers to dispatch the job: " + job.id());
+            throw new RuntimeException("No available workers to dispatch the job");
+        }
+
+        int index = Math.floorMod(roundRobinCounter.getAndIncrement(), workersSize);
         log.info("Dispatching job " + job.id() + " to mcp client index: " + index);
         McpClient client = McpClientRegistry.getInstance().getClientByIndex(index);
         return client;

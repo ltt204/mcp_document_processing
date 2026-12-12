@@ -2,6 +2,10 @@ package individual.ltt204.config;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.services.clients.McpClientRegistry;
@@ -11,6 +15,8 @@ import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 
 public class WorkerConfig {
+    private final static Logger log = LoggerFactory.getLogger(WorkerConfig.class);
+
     public static List<String> getWorkerAddresses() {
         String addresses = Config.getDotenv().get("WORKER_ADDRESSES", "localhost:50051,localhost:50052");
         if (addresses.isEmpty()) {
@@ -39,8 +45,8 @@ public class WorkerConfig {
 
     public static McpClient getClient(String target) {
 
-        if (!ConnectionTester.canConnect(target, 3)) {
-            System.err.println(
+        if (!ConnectionTester.canConnect(target, 100, TimeUnit.MILLISECONDS)) {
+            log.error(
                     "Warning: Unable to connect to target: " + target + ". The client may not function properly.");
             return null;
         }

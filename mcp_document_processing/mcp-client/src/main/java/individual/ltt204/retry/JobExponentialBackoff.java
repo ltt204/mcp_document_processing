@@ -53,7 +53,7 @@ public class JobExponentialBackoff extends ExponentialBackoff {
     }
 
     @Override
-    public void execute(Runnable task) throws InterruptedException {
+    public void execute(Runnable task) throws InterruptedException, RuntimeException {
         int retries = 0;
         long delay = calculateDelay(retries);
 

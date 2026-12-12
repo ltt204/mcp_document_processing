@@ -6,16 +6,21 @@ import io.grpc.ManagedChannelBuilder;
 
 import java.util.concurrent.TimeUnit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class ConnectionTester {
-    public static boolean canConnect(String target, long timeoutSeconds) {
-        System.out.println("Testing connection to: " + target + " with timeout: " + timeoutSeconds + " seconds");
+    private final static Logger log = LoggerFactory.getLogger(ConnectionTester.class);
+
+    public static boolean canConnect(String target, long timeout, TimeUnit unit) {
+        log.info("Testing connection to: " + target + " with timeout: " + timeout + " " + unit);
         ManagedChannel channel = ManagedChannelBuilder.forTarget(target)
                 .usePlaintext()
                 .build();
         try {
             // true forces gRPC to initiate a connection immediately
             ConnectivityState state = channel.getState(true);
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds);
+            long deadline = System.nanoTime() + unit.toNanos(timeout);
 
             while (state != ConnectivityState.READY) {
                 if (state == ConnectivityState.TRANSIENT_FAILURE || state == ConnectivityState.SHUTDOWN) {
@@ -26,7 +31,7 @@ public class ConnectionTester {
                     return false; // Timed out
                 }
 
-                Thread.sleep(remaining / 1_000_000); // Sleep for the remaining time in milliseconds
+                Thread.sleep(TimeUnit.NANOSECONDS.toMillis(Math.min(remaining, TimeUnit.SECONDS.toNanos(1))));
                 state = channel.getState(true);
             }
             return true;
