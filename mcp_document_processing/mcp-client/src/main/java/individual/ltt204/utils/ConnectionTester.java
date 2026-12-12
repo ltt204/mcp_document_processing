@@ -31,10 +31,13 @@ public class ConnectionTester {
                     return false; // Timed out
                 }
 
-                Thread.sleep(TimeUnit.NANOSECONDS.toMillis(Math.min(remaining, TimeUnit.SECONDS.toNanos(1))));
+                Thread.sleep(TimeUnit.NANOSECONDS.toMillis(remaining));
                 state = channel.getState(true);
             }
             return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         } catch (Exception e) {
             return false;
         } finally {
