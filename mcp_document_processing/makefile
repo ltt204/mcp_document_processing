@@ -29,4 +29,4 @@ logs:
 	$(COMPOSE) logs -f worker-1 worker-2
 
 mcp-inspector:
-	npx --yes --package=@modelcontextprotocol/inspector mcp-inspector java -jar $(CLIENT_JAR)
+	npx --yes --package=@modelcontextprotocol/inspector mcp-inspector java -Dorg.slf4j.simpleLogger.defaultLogLevel=info -Dorg.slf4j.simpleLogger.showDateTime=true -jar $(CLIENT_JAR)
