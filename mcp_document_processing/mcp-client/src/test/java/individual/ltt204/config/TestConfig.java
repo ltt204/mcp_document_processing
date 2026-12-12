@@ -40,7 +40,7 @@ public class TestConfig {
 
         ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
-        JobService jobService = new JobService.newBuilder()
+        JobService jobService = JobService.newBuilder()
                 .jobStorageService(jobStorageService)
                 .futureStorageService(futureStorageService)
                 .pool(pool)

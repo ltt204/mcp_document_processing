@@ -37,7 +37,7 @@ public class JobService {
     private ExponentialBackoff expotentialBackoff;
     private final Object futureLifecycleLock = new Object();
 
-    private JobService(newBuilder builder) {
+    private JobService(Builder builder) {
         this.jobStorageService = builder.jobStorageService;
         this.futureStorageService = builder.futureStorageService;
         this.pool = builder.pool;
@@ -45,34 +45,38 @@ public class JobService {
         this.expotentialBackoff = builder.expotentialBackoff;
     }
 
-    public static class newBuilder {
+    public static Builder newBuilder() {
+        return new Builder();
+    }
+
+    public static class Builder {
         private IStorageService<Job> jobStorageService;
         private IStorageService<Future<?>> futureStorageService;
         private ThreadPoolExecutor pool;
         private JobDispatcher jobDispatcher;
         private ExponentialBackoff expotentialBackoff;
 
-        public newBuilder jobStorageService(IStorageService<Job> jobStorageService) {
+        public Builder jobStorageService(IStorageService<Job> jobStorageService) {
             this.jobStorageService = jobStorageService;
             return this;
         }
 
-        public newBuilder futureStorageService(IStorageService<Future<?>> futureStorageService) {
+        public Builder futureStorageService(IStorageService<Future<?>> futureStorageService) {
             this.futureStorageService = futureStorageService;
             return this;
         }
 
-        public newBuilder pool(ThreadPoolExecutor pool) {
+        public Builder pool(ThreadPoolExecutor pool) {
             this.pool = pool;
             return this;
         }
 
-        public newBuilder expotentialBackoff(ExponentialBackoff expotentialBackoff) {
+        public Builder expotentialBackoff(ExponentialBackoff expotentialBackoff) {
             this.expotentialBackoff = expotentialBackoff;
             return this;
         }
 
-        public newBuilder dispatcher(JobDispatcher jobDispatcher) {
+        public Builder dispatcher(JobDispatcher jobDispatcher) {
             this.jobDispatcher = jobDispatcher;
             return this;
         }
@@ -235,11 +239,11 @@ public class JobService {
 
         var toolResult = CallToolResult.builder();
 
-        // Failed to update job status to CANCELLED
+        // Handle the case where the job was cancelled but the status update failed
         if (cancelled && !updated) {
             // Check if the job status is already CANCELLED
             if (jobStorageService.retrieve(jobId).status() != JobStatus.CANCELLED) {
-                // Failed to update job status to CANCELLED
+                // Job status is not CANCELLED, but failed to update
                 toolResult.isError(true)
                         .addTextContent("Failed to update job status to CANCELLED for job: " + jobId);
             } else {
@@ -302,9 +306,12 @@ public class JobService {
                     .setJobId(job.id().toString())
                     .setFilepath(filePath)
                     .build();
-            McpClient client = jobDispatcher.dispatchJob(job);
 
+            // Execute the job with exponential backoff to handle transient errors.
+            // At every retry, the job will be dispatched to the next worker and the result
+            // will be processed.
             expotentialBackoff.execute(() -> {
+                McpClient client = jobDispatcher.dispatchJob(job);
                 String result = client.convert(request,
                         ToolRegistry.getInstance().getToolTimeout(filePath),
                         TimeUnit.MILLISECONDS);

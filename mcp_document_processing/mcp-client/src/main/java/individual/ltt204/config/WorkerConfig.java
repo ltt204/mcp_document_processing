@@ -12,12 +12,15 @@ import io.grpc.ManagedChannelBuilder;
 public class WorkerConfig {
     public static List<String> getWorkerAddresses() {
         String addresses = Config.getDotenv().get("WORKER_ADDRESSES", "localhost:50051,localhost:50052");
+        if (addresses.isEmpty()) {
+            throw new IllegalArgumentException("WORKER_ADDRESSES environment variable is not set or empty.");
+        }
         return Arrays.asList(addresses.split(","));
     }
 
     @Deprecated
     public static ManagedChannel getManagedChannel() {
-        String target = "localhost:50051"; // TODO: Replace with the actual server address
+        String target = "localhost:50051";
 
         ManagedChannel channel = ManagedChannelBuilder.forTarget(target)
                 .usePlaintext()
@@ -27,6 +30,7 @@ public class WorkerConfig {
         return channel;
     }
 
+    @Deprecated
     public static McpClient getClient() {
         ManagedChannel channel = getManagedChannel();
         return new McpClient(channel);

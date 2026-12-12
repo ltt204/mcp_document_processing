@@ -7,7 +7,6 @@ import individual.ltt204.config.ParsingToolConfig;
 import individual.ltt204.config.StorageConfig;
 import individual.ltt204.config.WorkerConfig;
 import individual.ltt204.services.job.JobService;
-import individual.ltt204.services.job.JobService.newBuilder;
 import individual.ltt204.tools.JobTools;
 import io.modelcontextprotocol.server.McpServer;
 import io.modelcontextprotocol.server.McpSyncServer;
@@ -21,7 +20,7 @@ public final class Main {
         ParsingToolConfig.registerParsingTools();
         WorkerConfig.registerMcpClients();
 
-        JobService jobService = new newBuilder()
+        JobService jobService = JobService.newBuilder()
                 .jobStorageService(StorageConfig.getJobStorageService())
                 .futureStorageService(StorageConfig.getFutureActiveStorageService())
                 .pool(Config.getJobExecutor(2, 2, 4))
