@@ -25,13 +25,10 @@ import org.junit.jupiter.api.Test;
 
 import individual.ltt204.entities.CallEntry;
 import individual.ltt204.entities.Job;
+import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
+import individual.ltt204.repository.IRepository;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.PDFParsingService;
-import individual.ltt204.services.storage.ActiveFutureStorageService;
-import individual.ltt204.services.storage.JobStorageService;
-import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
-import individual.ltt204.services.storage.methods.KeyValueStore;
-import individual.ltt204.services.storage.methods.RedisKeyValueStore;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
@@ -39,12 +36,10 @@ import redis.clients.jedis.RedisClient;
 
 public class JobToolsTest {
     private JobService jobService;
-    private JobStorageService jobStorageService;
-    private ActiveFutureStorageService futureStorageService;
     private ThreadPoolExecutor pool;
     private ScheduledExecutorService scheduler;
-    private KeyValueStore<String, Job> jobStorage = new ConcurrentHashMapKeyValueStore<>();
-    private KeyValueStore<String, CallEntry> callEntryStorage = new ConcurrentHashMapKeyValueStore<>();
+    private IRepository<String, Job> jobStorage = new ConcurrentHashMapKeyValueRepository<>();
+    private IRepository<String, CallEntry> callEntryStorage = new ConcurrentHashMapKeyValueRepository<>();
 
     @BeforeEach
     public void setup() {
@@ -69,17 +64,13 @@ public class JobToolsTest {
             Assumptions.abort("Redis is not available at the configured redis.url");
         }
 
-        jobStorageService = new JobStorageService(jobStorage);
-
-        futureStorageService = new ActiveFutureStorageService(new RedisKeyValueStore<>(redisClient,
-                "test:job-service:" + java.util.UUID.randomUUID() + ":", null, 2, 60));
         pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
         scheduler = Executors.newSingleThreadScheduledExecutor();
 
         jobService = JobService.newBuilder()
-                .jobStorageService(jobStorageService)
-                .futureStorageService(futureStorageService)
+                .jobRepository(jobStorage)
+                .futureRepository(new ConcurrentHashMapKeyValueRepository<>())
                 .pool(pool)
                 .build();
     }

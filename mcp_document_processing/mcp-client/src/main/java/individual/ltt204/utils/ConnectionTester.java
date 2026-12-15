@@ -34,6 +34,8 @@ public class ConnectionTester {
                 Thread.sleep(TimeUnit.NANOSECONDS.toMillis(remaining));
                 state = channel.getState(true);
             }
+
+            log.info("Successfully connected to: " + target);
             return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -5,34 +5,29 @@ import java.util.concurrent.Future;
 
 import individual.ltt204.entities.CallEntry;
 import individual.ltt204.entities.Job;
-import individual.ltt204.services.storage.ActiveFutureStorageService;
-import individual.ltt204.services.storage.IStorageService;
-import individual.ltt204.services.storage.JobStorageService;
-import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
-import individual.ltt204.services.storage.methods.KeyValueStore;
-import individual.ltt204.services.storage.methods.RedisKeyValueStore;
+import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
+import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.RedisKeyValueRepository;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
 
 public class StorageConfig {
-    public static IStorageService<Job> getJobStorageService() {
-        // KeyValueStore<String, Job> jobStorage = new
-        // ConcurrentHashMapKeyValueStore<>();
 
-        KeyValueStore<String, Job> jobStorage = new RedisKeyValueStore<>(
+    public static IRepository<String, Job> getJobRepository() {
+        IRepository<String, Job> jobStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
                 "jobs:", Job.class, 3, 3600);
 
-        return new JobStorageService(jobStorage);
+        return jobStorage;
     }
 
-    public static IStorageService<Future<?>> getFutureActiveStorageService() {
-        return new ActiveFutureStorageService(new ConcurrentHashMapKeyValueStore<>());
+    public static IRepository<String, Future<?>> getFutureRepository() {
+        return new ConcurrentHashMapKeyValueRepository<>();
     }
 
-    public static KeyValueStore<String, CallEntry> getCallEntryStorageService() {
-        KeyValueStore<String, CallEntry> callEntryStorage = new RedisKeyValueStore<>(
+    public static IRepository<String, CallEntry> getCallEntryRepository() {
+        IRepository<String, CallEntry> callEntryStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
                 "calls:", CallEntry.class, 3, 3600);
 

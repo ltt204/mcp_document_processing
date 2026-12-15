@@ -3,8 +3,8 @@ package individual.ltt204.tools;
 import java.util.UUID;
 
 import individual.ltt204.entities.CallEntry;
+import individual.ltt204.repository.IRepository;
 import individual.ltt204.services.job.JobService;
-import individual.ltt204.services.storage.methods.KeyValueStore;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -14,9 +14,9 @@ public class JobTools {
 
     private JobService jobService;
 
-    private final KeyValueStore<String, CallEntry> callsStorage;
+    private final IRepository<String, CallEntry> callsStorage;
 
-    public JobTools(JobService jobService, KeyValueStore<String, CallEntry> callsStorage) {
+    public JobTools(JobService jobService, IRepository<String, CallEntry> callsStorage) {
         this.jobService = jobService;
         this.callsStorage = callsStorage;
     }

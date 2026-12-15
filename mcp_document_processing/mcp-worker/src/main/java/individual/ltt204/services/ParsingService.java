@@ -4,11 +4,10 @@ import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 
-import individual.ltt204.entities.Job;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.grpc.ParsingResult;
 import individual.ltt204.grpc.ParsingServiceGrpc;
-import individual.ltt204.services.storage.IStorageService;
+import individual.ltt204.repositories.IRepository;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.grpc.Status;
@@ -16,27 +15,21 @@ import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;
 
 public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
-    private IStorageService<Future<?>> futureStorageService;
+    private IRepository<String, Future<?>> futureRepository;
     private ThreadPoolExecutor pool;
     private final Object futureStorageLock = new Object();
 
     private ParsingService(newBuilder builder) {
-        this.futureStorageService = builder.futureStorageService;
+        this.futureRepository = builder.futureRepository;
         this.pool = builder.pool;
     }
 
     public static class newBuilder {
-        // private IStorageService<Job> jobStorageService;
-        private IStorageService<Future<?>> futureStorageService;
+        private IRepository<String, Future<?>> futureRepository;
         private ThreadPoolExecutor pool;
 
-        public newBuilder setJobStorageService(IStorageService<Job> jobStorageService) {
-            // this.jobStorageService = jobStorageService;
-            return this;
-        }
-
-        public newBuilder setFutureStorageService(IStorageService<Future<?>> futureStorageService) {
-            this.futureStorageService = futureStorageService;
+        public newBuilder setFutureRepository(IRepository<String, Future<?>> futureRepository) {
+            this.futureRepository = futureRepository;
             return this;
         }
 
@@ -105,7 +98,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
                                 .asRuntimeException());
             } finally {
                 synchronized (futureStorageLock) {
-                    futureStorageService.delete(request.getJobId());
+                    futureRepository.remove(request.getJobId());
                 }
             }
         }
@@ -132,7 +125,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
             ServerCallStreamObserver<ParsingResult> serverCallStreamObserver = (ServerCallStreamObserver<ParsingResult>) responseObserver;
             serverCallStreamObserver.setOnCancelHandler(() -> {
                 System.out.println("Client cancelled the request for job " + request.getJobId());
-                Future<?> future = futureStorageService.retrieve(request.getJobId());
+                Future<?> future = futureRepository.get(request.getJobId());
                 if (future != null) {
                     future.cancel(true);
                 }
@@ -141,7 +134,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
             synchronized (futureStorageLock) {
                 try {
                     Future<?> submittedJob = pool.submit(new ParsingJobRunner(request, responseObserver));
-                    futureStorageService.store(request.getJobId(), submittedJob);
+                    futureRepository.putIfAbsent(request.getJobId(), submittedJob);
                 } catch (RejectedExecutionException e) {
                     System.err.println("Job " + request.getJobId() + " was rejected: " + e.getMessage());
                     responseObserver.onError(

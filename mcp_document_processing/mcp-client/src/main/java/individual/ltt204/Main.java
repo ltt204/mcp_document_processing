@@ -21,14 +21,14 @@ public final class Main {
         WorkerConfig.registerMcpClients();
 
         JobService jobService = JobService.newBuilder()
-                .jobStorageService(StorageConfig.getJobStorageService())
-                .futureStorageService(StorageConfig.getFutureActiveStorageService())
+                .jobRepository(StorageConfig.getJobRepository())
+                .futureRepository(StorageConfig.getFutureRepository())
                 .pool(Config.getJobExecutor(2, 2, 4))
                 .expotentialBackoff(Config.getExpotentialBackoff(3, 1000, 2, true))
                 .dispatcher(WorkerConfig.getJobDispatcher())
                 .build();
 
-        JobTools jobTools = new JobTools(jobService, StorageConfig.getCallEntryStorageService());
+        JobTools jobTools = new JobTools(jobService, StorageConfig.getCallEntryRepository());
 
         McpSyncServer syncServer = McpServer.sync(Config.getStdioServerTransportProvider())
                 .serverInfo("mcp_document_processing", "1.0.0")
