@@ -3,10 +3,10 @@ package individual.ltt204.services.storage.methods;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
-public class ConcurrentHashMapKeyValueStore<K, V> implements KeyValueStore<K, V> {
+public class ConcurrentHashMapRepository<K, V> implements IRepository<K, V> {
     private final ConcurrentHashMap<K, V> map;
 
-    public ConcurrentHashMapKeyValueStore() {
+    public ConcurrentHashMapRepository() {
         this.map = new ConcurrentHashMap<>();
     }
 

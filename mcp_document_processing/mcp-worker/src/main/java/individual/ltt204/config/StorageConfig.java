@@ -3,31 +3,15 @@ package individual.ltt204.config;
 import java.time.Duration;
 import java.util.concurrent.Future;
 
-import individual.ltt204.entities.Job;
-import individual.ltt204.services.storage.ActiveFutureStorageService;
-import individual.ltt204.services.storage.IStorageService;
-import individual.ltt204.services.storage.JobStorageService;
-import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
-import individual.ltt204.services.storage.methods.KeyValueStore;
-import individual.ltt204.services.storage.methods.RedisKeyValueStore;
+import individual.ltt204.repositories.ConcurrentHashMapRepository;
+import individual.ltt204.repositories.IRepository;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
 
 public class StorageConfig {
-    public static IStorageService<Job> getJobStorageService() {
-        // KeyValueStore<String, Job> jobStorage = new
-        // ConcurrentHashMapKeyValueStore<>();
-
-        KeyValueStore<String, Job> jobStorage = new RedisKeyValueStore<>(
-                getRedisClient(),
-                "jobs:", Job.class, 3, 3600);
-
-        return new JobStorageService(jobStorage);
-    }
-
-    public static IStorageService<Future<?>> getFutureActiveStorageService() {
-        return new ActiveFutureStorageService(new ConcurrentHashMapKeyValueStore<>());
+    public static IRepository<String, Future<?>> getFutureRepository() {
+        return new ConcurrentHashMapRepository<>();
     }
 
     public static ConnectionPoolConfig getRedisPoolConfig() {

@@ -13,7 +13,7 @@ import redis.clients.jedis.params.SetParams;
 import redis.clients.jedis.resps.ScanResult;
 import tools.jackson.databind.ObjectMapper;
 
-public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
+public class RedisRepository<K, V> implements IRepository<K, V> {
     private final RedisClient redisClient;
     private final String keyPrefix;
     private final ObjectMapper objectMapper = Config.getObjectMapper();
@@ -21,7 +21,7 @@ public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
     private final int maxRetries;
     private final int expirationSeconds;
 
-    public RedisKeyValueStore(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
+    public RedisRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
             int expirationSeconds) {
         if (maxRetries < 1 || expirationSeconds < 1) {
             throw new IllegalArgumentException("Invalid maxRetries or expirationSeconds. Both must be greater than 0.");

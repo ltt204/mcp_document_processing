@@ -16,8 +16,7 @@ public final class Main {
 
         int port = Integer.parseInt(Config.getDotenv().get("WORKER_CONTAINER_PORT", "50051"));
         ParsingService parsingService = new ParsingService.newBuilder()
-                .setJobStorageService(StorageConfig.getJobStorageService())
-                .setFutureStorageService(StorageConfig.getFutureActiveStorageService())
+                .setFutureStorageService(StorageConfig.getFutureRepository())
                 .setPool(Config.getJobExecutorWithoutWaitingQueue(1, 1))
                 .build();
 

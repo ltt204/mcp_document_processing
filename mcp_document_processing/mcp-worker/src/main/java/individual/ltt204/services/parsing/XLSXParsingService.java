@@ -19,7 +19,8 @@ public class XLSXParsingService implements IParsingService {
     @Override
     public String parse(File file) throws RuntimeException, InterruptedException {
 
-        // READ access: the default opens read-write and saves back into the input file on close.
+        // READ access: the default opens read-write and saves back into the input file
+        // on close.
         try (OPCPackage pkg = OPCPackage.open(file, PackageAccess.READ);
                 Workbook workbook = new XSSFWorkbook(pkg)) {
             StringBuilder extractedText = new StringBuilder();
