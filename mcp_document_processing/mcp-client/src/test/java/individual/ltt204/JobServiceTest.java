@@ -23,16 +23,16 @@ import org.junit.jupiter.api.Test;
 import individual.ltt204.config.TestConfig;
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
+import individual.ltt204.repository.IRepository;
 import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.IParsingService;
-import individual.ltt204.services.storage.IStorageService;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 
 public class JobServiceTest {
-    private IStorageService<Future<?>> futureStorageService;
+    private IRepository<Future<?>> futureStorageService;
     private ExecutorService pool;
     private IParsingService slowParsingService;
     private McpClient mcpClient;

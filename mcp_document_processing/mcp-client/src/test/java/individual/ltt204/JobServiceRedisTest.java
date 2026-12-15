@@ -29,11 +29,10 @@ import org.junit.jupiter.api.Test;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
+import individual.ltt204.repository.IRepository;
 import individual.ltt204.services.job.JobService;
-import individual.ltt204.services.job.JobService.Builder;
 import individual.ltt204.services.parsing.IParsingService;
 import individual.ltt204.services.storage.ActiveFutureStorageService;
-import individual.ltt204.services.storage.IStorageService;
 import individual.ltt204.services.storage.JobStorageService;
 import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
 import individual.ltt204.services.storage.methods.KeyValueStore;
@@ -44,8 +43,8 @@ import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import redis.clients.jedis.RedisClient;
 
 public class JobServiceRedisTest {
-    private IStorageService<Job> jobStorageService;
-    private IStorageService<Future<?>> futureStorageService;
+    private IRepository<Job> jobStorageService;
+    private IRepository<Future<?>> futureStorageService;
     private ThreadPoolExecutor pool;
     private ScheduledExecutorService scheduler;
     private IParsingService slowParsingService;

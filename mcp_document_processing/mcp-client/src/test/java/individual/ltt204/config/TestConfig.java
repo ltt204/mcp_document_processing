@@ -8,9 +8,9 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assumptions;
 
 import individual.ltt204.entities.Job;
+import individual.ltt204.repository.IRepository;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.storage.ActiveFutureStorageService;
-import individual.ltt204.services.storage.IStorageService;
 import individual.ltt204.services.storage.JobStorageService;
 import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
 import individual.ltt204.services.storage.methods.KeyValueStore;
@@ -33,7 +33,7 @@ public class TestConfig {
 
     public static JobService getJobService() {
         KeyValueStore<String, Job> jobStorage = new ConcurrentHashMapKeyValueStore<>();
-        IStorageService<Future<?>> futureStorageService = new ActiveFutureStorageService(
+        IRepository<Future<?>> futureStorageService = new ActiveFutureStorageService(
                 new ConcurrentHashMapKeyValueStore<>());
 
         JobStorageService jobStorageService = new JobStorageService(jobStorage);

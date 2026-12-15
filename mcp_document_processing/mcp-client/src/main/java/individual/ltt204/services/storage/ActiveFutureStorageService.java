@@ -5,9 +5,10 @@ import java.util.concurrent.Future;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import individual.ltt204.repository.IRepository;
 import individual.ltt204.services.storage.methods.KeyValueStore;
 
-public class ActiveFutureStorageService implements IStorageService<Future<?>> {
+public class ActiveFutureStorageService implements IRepository<Future<?>> {
     private static final Logger log = LoggerFactory.getLogger(ActiveFutureStorageService.class);
     private KeyValueStore<String, Future<?>> futureStorage;
 

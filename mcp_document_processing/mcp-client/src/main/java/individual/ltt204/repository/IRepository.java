@@ -1,4 +1,4 @@
-package individual.ltt204.services.storage;
+package individual.ltt204.repository;
 
 /**
  * IStorageService
@@ -6,7 +6,7 @@ package individual.ltt204.services.storage;
  * 
  * @param <T> the type of objects to be stored
  */
-public interface IStorageService<T> {
+public interface IRepository<T> {
     T store(String key, T value);
 
     boolean checkAndUpdate(String key, T value);
