@@ -19,7 +19,9 @@ public class StorageConfig {
     public static IRepository<String, Job> getIdempotencyRepository() {
         int maxRetries = Integer.parseInt(Config.getDotenv().get("REDIS_MAX_RETRIES", "3"));
         int expirationSeconds = Integer.parseInt(Config.getDotenv().get("JOB_IDEMPOTENCY_TTL_SECONDS", "86400"));
-        return new RedisRepository<>(getRedisClient(), "worker:jobs:", Job.class, maxRetries, expirationSeconds);
+
+        return new RedisRepository<>(getRedisClient(),
+                "worker:jobs:", Job.class, maxRetries, expirationSeconds);
     }
 
     public static ConnectionPoolConfig getRedisPoolConfig() {

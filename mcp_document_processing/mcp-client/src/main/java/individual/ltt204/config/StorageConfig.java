@@ -17,7 +17,7 @@ public class StorageConfig {
     public static IRepository<String, Job> getJobRepository() {
         IRepository<String, Job> jobStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
-                "jobs:", Job.class, 3, 3600);
+                "client:jobs:", Job.class, 3, 3600);
 
         return jobStorage;
     }
@@ -29,7 +29,7 @@ public class StorageConfig {
     public static IRepository<String, CallEntry> getCallEntryRepository() {
         IRepository<String, CallEntry> callEntryStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
-                "calls:", CallEntry.class, 3, 3600);
+                "client:calls:", CallEntry.class, 3, 3600);
 
         return callEntryStorage;
     }
