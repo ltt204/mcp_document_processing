@@ -6,8 +6,11 @@ import java.io.IOException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class PDFParsingService implements IParsingService {
+    private static final Logger log = LoggerFactory.getLogger(PDFParsingService.class);
 
     @Override
     public String parse(File file) throws RuntimeException, InterruptedException {
@@ -17,7 +20,7 @@ public class PDFParsingService implements IParsingService {
             StringBuilder outputFilePathBuilder = new StringBuilder();
 
             for (int page = 1; page <= pdDocument.getNumberOfPages(); page++) {
-                System.out.println("PDFParsingService: Parsing page " + page + " of " + pdDocument.getNumberOfPages());
+                log.info("PDFParsingService: Parsing page " + page + " of " + pdDocument.getNumberOfPages());
                 if (Thread.currentThread().isInterrupted()) {
                     System.err.println("PDFParsingService: Thread was interrupted during parsing.");
                     throw new InterruptedException("Thread was interrupted during parsing.");
