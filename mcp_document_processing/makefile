@@ -22,6 +22,9 @@ COMPOSE = DOCS_DIR="$(DOCS_DIR)" docker compose --env-file infra/.env.docker -f 
 up:
 	$(COMPOSE) up -d --build
 
+up-recreate:
+	$(COMPOSE) up -d --force-recreate
+
 down:
 	$(COMPOSE) down
 

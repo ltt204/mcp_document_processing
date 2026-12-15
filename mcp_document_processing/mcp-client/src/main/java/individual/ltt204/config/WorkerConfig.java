@@ -45,7 +45,7 @@ public class WorkerConfig {
 
     public static McpClient getClient(String target) {
 
-        if (!ConnectionTester.canConnect(target, 100, TimeUnit.MILLISECONDS)) {
+        if (!ConnectionTester.canConnect(target, 2000, TimeUnit.MILLISECONDS)) {
             log.error(
                     "Warning: Unable to connect to target: " + target + ". The client may not function properly.");
             return null;
