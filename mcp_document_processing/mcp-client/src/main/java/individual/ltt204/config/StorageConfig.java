@@ -9,7 +9,6 @@ import individual.ltt204.repository.ConcurrentHashMapKeyValueStore;
 import individual.ltt204.repository.IRepository;
 import individual.ltt204.repository.KeyValueStore;
 import individual.ltt204.repository.RedisKeyValueStore;
-import individual.ltt204.services.storage.ActiveFutureStorageService;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
@@ -24,8 +23,8 @@ public class StorageConfig {
         return jobStorage;
     }
 
-    public static IRepository<Future<?>> getFutureActiveStorageService() {
-        return new ActiveFutureStorageService(new ConcurrentHashMapKeyValueStore<>());
+    public static KeyValueStore<String, Future<?>> getFutureActiveStorageService() {
+        return new ConcurrentHashMapKeyValueStore<>();
     }
 
     public static KeyValueStore<String, CallEntry> getCallEntryStorageService() {
