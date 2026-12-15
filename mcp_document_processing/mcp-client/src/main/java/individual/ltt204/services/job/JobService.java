@@ -41,8 +41,8 @@ public class JobService {
     private final Object futureLifecycleLock = new Object();
 
     private JobService(Builder builder) {
-        this.jobRepository = builder.jobStorageService;
-        this.futureRepository = builder.futureStorageService;
+        this.jobRepository = builder.jobRepository;
+        this.futureRepository = builder.futureRepository;
         this.pool = builder.pool;
         this.jobDispatcher = builder.jobDispatcher;
         this.expotentialBackoff = builder.expotentialBackoff;
@@ -53,19 +53,19 @@ public class JobService {
     }
 
     public static class Builder {
-        private IRepository<String, Job> jobStorageService;
-        private IRepository<String, Future<?>> futureStorageService;
+        private IRepository<String, Job> jobRepository;
+        private IRepository<String, Future<?>> futureRepository;
         private ThreadPoolExecutor pool;
         private JobDispatcher jobDispatcher;
         private ExponentialBackoff expotentialBackoff;
 
-        public Builder jobRepository(IRepository<String, Job> jobStorageService) {
-            this.jobStorageService = jobStorageService;
+        public Builder jobRepository(IRepository<String, Job> jobRepository) {
+            this.jobRepository = jobRepository;
             return this;
         }
 
-        public Builder futureRepository(IRepository<String, Future<?>> futureStorageService) {
-            this.futureStorageService = futureStorageService;
+        public Builder futureRepository(IRepository<String, Future<?>> futureRepository) {
+            this.futureRepository = futureRepository;
             return this;
         }
 

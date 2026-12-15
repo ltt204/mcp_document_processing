@@ -7,7 +7,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.grpc.ParsingResult;
 import individual.ltt204.grpc.ParsingServiceGrpc;
-import individual.ltt204.services.storage.methods.IRepository;
+import individual.ltt204.repositories.IRepository;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.grpc.Status;
@@ -20,16 +20,16 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
     private final Object futureStorageLock = new Object();
 
     private ParsingService(newBuilder builder) {
-        this.futureRepository = builder.futureStorageService;
+        this.futureRepository = builder.futureRepository;
         this.pool = builder.pool;
     }
 
     public static class newBuilder {
-        private IRepository<String, Future<?>> futureStorageService;
+        private IRepository<String, Future<?>> futureRepository;
         private ThreadPoolExecutor pool;
 
-        public newBuilder setFutureStorageService(IRepository<String, Future<?>> futureStorageService) {
-            this.futureStorageService = futureStorageService;
+        public newBuilder setFutureRepository(IRepository<String, Future<?>> futureRepository) {
+            this.futureRepository = futureRepository;
             return this;
         }
 

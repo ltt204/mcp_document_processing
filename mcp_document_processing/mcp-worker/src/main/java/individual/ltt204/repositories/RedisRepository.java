@@ -1,4 +1,4 @@
-package individual.ltt204.services.storage.methods;
+package individual.ltt204.repositories;
 
 import java.util.HashSet;
 import java.util.List;

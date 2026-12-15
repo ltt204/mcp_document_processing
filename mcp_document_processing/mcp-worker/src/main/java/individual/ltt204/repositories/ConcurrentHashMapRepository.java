@@ -1,4 +1,4 @@
-package individual.ltt204.services.storage.methods;
+package individual.ltt204.repositories;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;

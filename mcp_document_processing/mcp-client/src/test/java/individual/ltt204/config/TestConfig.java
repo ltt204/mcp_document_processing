@@ -30,13 +30,13 @@ public class TestConfig {
 
     public static JobService getJobService() {
         IRepository<String, Job> jobStorage = new ConcurrentHashMapKeyValueRepository<>();
-        IRepository<String, Future<?>> futureStorageService = new ConcurrentHashMapKeyValueRepository<>();
+        IRepository<String, Future<?>> futureRepository = new ConcurrentHashMapKeyValueRepository<>();
 
         ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
         JobService jobService = JobService.newBuilder()
                 .jobRepository(jobStorage)
-                .futureRepository(futureStorageService)
+                .futureRepository(futureRepository)
                 .pool(pool)
                 .build();
 

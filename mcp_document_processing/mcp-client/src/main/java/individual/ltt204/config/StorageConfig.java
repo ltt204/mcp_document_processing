@@ -14,7 +14,7 @@ import redis.clients.jedis.RedisClient;
 
 public class StorageConfig {
 
-    public static IRepository<String, Job> getJobStorageService() {
+    public static IRepository<String, Job> getJobRepository() {
         IRepository<String, Job> jobStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
                 "jobs:", Job.class, 3, 3600);
@@ -22,11 +22,11 @@ public class StorageConfig {
         return jobStorage;
     }
 
-    public static IRepository<String, Future<?>> getFutureActiveStorageService() {
+    public static IRepository<String, Future<?>> getFutureRepository() {
         return new ConcurrentHashMapKeyValueRepository<>();
     }
 
-    public static IRepository<String, CallEntry> getCallEntryStorageService() {
+    public static IRepository<String, CallEntry> getCallEntryRepository() {
         IRepository<String, CallEntry> callEntryStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
                 "calls:", CallEntry.class, 3, 3600);
