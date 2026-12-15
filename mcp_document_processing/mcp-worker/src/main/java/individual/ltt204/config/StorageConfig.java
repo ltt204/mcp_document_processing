@@ -3,8 +3,10 @@ package individual.ltt204.config;
 import java.time.Duration;
 import java.util.concurrent.Future;
 
+import individual.ltt204.entities.Job;
 import individual.ltt204.repositories.ConcurrentHashMapRepository;
 import individual.ltt204.repositories.IRepository;
+import individual.ltt204.repositories.RedisRepository;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
@@ -12,6 +14,12 @@ import redis.clients.jedis.RedisClient;
 public class StorageConfig {
     public static IRepository<String, Future<?>> getFutureRepository() {
         return new ConcurrentHashMapRepository<>();
+    }
+
+    public static IRepository<String, Job> getIdempotencyRepository() {
+        int maxRetries = Integer.parseInt(Config.getDotenv().get("REDIS_MAX_RETRIES", "3"));
+        int expirationSeconds = Integer.parseInt(Config.getDotenv().get("JOB_IDEMPOTENCY_TTL_SECONDS", "86400"));
+        return new RedisRepository<>(getRedisClient(), "worker:jobs:", Job.class, maxRetries, expirationSeconds);
     }
 
     public static ConnectionPoolConfig getRedisPoolConfig() {
