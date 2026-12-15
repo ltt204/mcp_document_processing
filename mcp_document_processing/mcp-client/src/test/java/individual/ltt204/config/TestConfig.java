@@ -8,12 +8,9 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assumptions;
 
 import individual.ltt204.entities.Job;
+import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
 import individual.ltt204.repository.IRepository;
 import individual.ltt204.services.job.JobService;
-import individual.ltt204.services.storage.ActiveFutureStorageService;
-import individual.ltt204.services.storage.JobStorageService;
-import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
-import individual.ltt204.services.storage.methods.KeyValueStore;
 import redis.clients.jedis.RedisClient;
 
 public class TestConfig {
@@ -32,17 +29,14 @@ public class TestConfig {
     }
 
     public static JobService getJobService() {
-        KeyValueStore<String, Job> jobStorage = new ConcurrentHashMapKeyValueStore<>();
-        IRepository<Future<?>> futureStorageService = new ActiveFutureStorageService(
-                new ConcurrentHashMapKeyValueStore<>());
-
-        JobStorageService jobStorageService = new JobStorageService(jobStorage);
+        IRepository<String, Job> jobStorage = new ConcurrentHashMapKeyValueRepository<>();
+        IRepository<String, Future<?>> futureStorageService = new ConcurrentHashMapKeyValueRepository<>();
 
         ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
         JobService jobService = JobService.newBuilder()
-                .jobStorageService(jobStorageService)
-                .futureStorageService(futureStorageService)
+                .jobRepository(jobStorage)
+                .futureRepository(futureStorageService)
                 .pool(pool)
                 .build();
 

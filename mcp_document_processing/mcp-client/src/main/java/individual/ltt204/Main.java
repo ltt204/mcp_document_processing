@@ -21,8 +21,8 @@ public final class Main {
         WorkerConfig.registerMcpClients();
 
         JobService jobService = JobService.newBuilder()
-                .jobStorageService(StorageConfig.getJobStorageService())
-                .futureStorageService(StorageConfig.getFutureActiveStorageService())
+                .jobRepository(StorageConfig.getJobStorageService())
+                .futureRepository(StorageConfig.getFutureActiveStorageService())
                 .pool(Config.getJobExecutor(2, 2, 4))
                 .expotentialBackoff(Config.getExpotentialBackoff(3, 1000, 2, true))
                 .dispatcher(WorkerConfig.getJobDispatcher())

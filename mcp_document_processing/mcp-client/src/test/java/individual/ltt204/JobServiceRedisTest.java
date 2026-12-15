@@ -29,14 +29,14 @@ import org.junit.jupiter.api.Test;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
+import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
 import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.RedisKeyValueRepository;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.IParsingService;
 import individual.ltt204.services.storage.ActiveFutureStorageService;
 import individual.ltt204.services.storage.JobStorageService;
-import individual.ltt204.services.storage.methods.ConcurrentHashMapKeyValueStore;
-import individual.ltt204.services.storage.methods.KeyValueStore;
-import individual.ltt204.services.storage.methods.RedisKeyValueStore;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
@@ -53,7 +53,7 @@ public class JobServiceRedisTest {
     private CountDownLatch started;
     private CountDownLatch release;
     private AtomicInteger parserCalls;
-    private KeyValueStore<String, Job> jobStorage;
+    private IRepository<String, Job> jobStorage;
     private RedisClient redisClient;
     private String jobKeyPrefix;
 
@@ -72,17 +72,17 @@ public class JobServiceRedisTest {
 
         jobKeyPrefix = "test:key:" + UUID.randomUUID() + ":";
         parserCalls = new AtomicInteger(0);
-        jobStorage = new RedisKeyValueStore<>(redisClient, jobKeyPrefix, Job.class, 3, 3600);
+        jobStorage = new RedisKeyValueRepository<>(redisClient, jobKeyPrefix, Job.class, 3, 3600);
         jobStorageService = new JobStorageService(jobStorage);
 
-        futureStorageService = new ActiveFutureStorageService(new ConcurrentHashMapKeyValueStore<>());
+        futureStorageService = new ActiveFutureStorageService(new ConcurrentHashMapKeyValueRepository<>());
 
         pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
         scheduler = Executors.newSingleThreadScheduledExecutor();
         jobService = JobService.newBuilder()
-                .jobStorageService(jobStorageService)
-                .futureStorageService(futureStorageService)
+                .jobRepository(jobStorageService)
+                .futureRepository(futureStorageService)
                 .pool(pool)
                 .build();
 

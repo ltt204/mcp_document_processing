@@ -16,7 +16,7 @@ import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
 import individual.ltt204.errors.job.WorkerErrorCode;
 import individual.ltt204.grpc.ParsingRequest;
-import individual.ltt204.repository.KeyValueStore;
+import individual.ltt204.repository.IRepository;
 import individual.ltt204.retry.ExponentialBackoff;
 import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.tools.ToolRegistry;
@@ -33,16 +33,16 @@ public class JobService {
 
     private final Predicate<Job> isJobInFinalState = job -> JobStatus.FINAL_STATES.contains(job.status());
 
-    private KeyValueStore<String, Job> jobStorageService;
-    private KeyValueStore<String, Future<?>> futureStorageService;
+    private IRepository<String, Job> jobRepository;
+    private IRepository<String, Future<?>> futureRepository;
     private ThreadPoolExecutor pool;
     private JobDispatcher jobDispatcher;
     private ExponentialBackoff expotentialBackoff;
     private final Object futureLifecycleLock = new Object();
 
     private JobService(Builder builder) {
-        this.jobStorageService = builder.jobStorageService;
-        this.futureStorageService = builder.futureStorageService;
+        this.jobRepository = builder.jobStorageService;
+        this.futureRepository = builder.futureStorageService;
         this.pool = builder.pool;
         this.jobDispatcher = builder.jobDispatcher;
         this.expotentialBackoff = builder.expotentialBackoff;
@@ -53,18 +53,18 @@ public class JobService {
     }
 
     public static class Builder {
-        private KeyValueStore<String, Job> jobStorageService;
-        private KeyValueStore<String, Future<?>> futureStorageService;
+        private IRepository<String, Job> jobStorageService;
+        private IRepository<String, Future<?>> futureStorageService;
         private ThreadPoolExecutor pool;
         private JobDispatcher jobDispatcher;
         private ExponentialBackoff expotentialBackoff;
 
-        public Builder jobStorageService(KeyValueStore<String, Job> jobStorageService) {
+        public Builder jobRepository(IRepository<String, Job> jobStorageService) {
             this.jobStorageService = jobStorageService;
             return this;
         }
 
-        public Builder futureStorageService(KeyValueStore<String, Future<?>> futureStorageService) {
+        public Builder futureRepository(IRepository<String, Future<?>> futureStorageService) {
             this.futureStorageService = futureStorageService;
             return this;
         }
@@ -99,17 +99,17 @@ public class JobService {
                 "Processing file: " + filePath);
 
         log.info("Submitting job " + job.id() + " for file: " + filePath);
-        jobStorageService.putIfAbsent(job.id().toString(), job);
+        jobRepository.putIfAbsent(job.id().toString(), job);
         synchronized (futureLifecycleLock) {
             try {
                 Future<?> queuedJob = pool.submit(new JobProcessingRunner(job));
-                futureStorageService.putIfAbsent(job.id().toString(), queuedJob);
+                futureRepository.putIfAbsent(job.id().toString(), queuedJob);
             } catch (RejectedExecutionException e) {
-                jobStorageService.remove(job.id().toString());
-                futureStorageService.remove(job.id().toString());
+                jobRepository.remove(job.id().toString());
+                futureRepository.remove(job.id().toString());
 
                 log.error("Rejected execution for job " + job.id() + ";\n Current numbers of active futures: "
-                        + futureStorageService.size());
+                        + futureRepository.size());
 
                 throw new IllegalStateException("Server busy, retry later");
             }
@@ -127,17 +127,17 @@ public class JobService {
                 "Job for file: " + filePath,
                 "Processing file: " + filePath);
 
-        jobStorageService.putIfAbsent(job.id().toString(), job);
+        jobRepository.putIfAbsent(job.id().toString(), job);
         synchronized (futureLifecycleLock) {
             try {
                 Future<?> queuedJob = pool.submit(new JobProcessingRunner(job));
-                futureStorageService.putIfAbsent(job.id().toString(), queuedJob);
+                futureRepository.putIfAbsent(job.id().toString(), queuedJob);
 
             } catch (RejectedExecutionException e) {
                 log.error("Rejected execution for job " + job.id() + ";\n Current numbers of active futures: "
-                        + futureStorageService.size());
-                jobStorageService.remove(job.id().toString());
-                futureStorageService.remove(job.id().toString());
+                        + futureRepository.size());
+                jobRepository.remove(job.id().toString());
+                futureRepository.remove(job.id().toString());
 
                 throw new IllegalStateException("Server busy, retry later");
             }
@@ -149,15 +149,15 @@ public class JobService {
 
     @TestOnly
     public int getJobCount() {
-        return jobStorageService.size();
+        return jobRepository.size();
     }
 
     public Job retrieveJob(String jobId) {
-        return jobStorageService.get(jobId);
+        return jobRepository.get(jobId);
     }
 
     public CallToolResult getJobStatus(String jobId) {
-        Job job = jobStorageService.get(jobId);
+        Job job = jobRepository.get(jobId);
         if (job == null) {
             return CallToolResult.builder()
                     .isError(true)
@@ -177,7 +177,7 @@ public class JobService {
                     .build();
         }
 
-        Job job = jobStorageService.get(jobId);
+        Job job = jobRepository.get(jobId);
         if (job == null) {
             return CallToolResult.builder()
                     .isError(true)
@@ -209,7 +209,7 @@ public class JobService {
     }
 
     public CallToolResult cancelJob(String jobId) {
-        Job job = jobStorageService.get(jobId);
+        Job job = jobRepository.get(jobId);
         if (job == null) {
             return CallToolResult.builder()
                     .isError(true)
@@ -225,17 +225,17 @@ public class JobService {
                     .build();
         }
 
-        Future<?> future = futureStorageService.get(jobId);
+        Future<?> future = futureRepository.get(jobId);
         if (future == null) {
             throw new IllegalArgumentException("Future not found for job: " + jobId);
         }
         log.info("Cancelling job " + jobId);
         boolean cancelled = future.cancel(true);
         log.info("Job " + jobId + " cancellation requested: " + cancelled);
-        futureStorageService.remove(jobId);
+        futureRepository.remove(jobId);
         pool.purge();
 
-        boolean updated = jobStorageService.computeIfPresent(
+        boolean updated = jobRepository.computeIfPresent(
                 job.id().toString(),
                 job.WithResult(Map.of(JobStatus.CANCELLED.getLabel(), "Job is cancelled!"))
                         .WithStatus(JobStatus.CANCELLED),
@@ -246,7 +246,7 @@ public class JobService {
         // Handle the case where the job was cancelled but the status update failed
         if (cancelled && !updated) {
             // Check if the job status is already CANCELLED
-            if (jobStorageService.get(jobId).status() != JobStatus.CANCELLED) {
+            if (jobRepository.get(jobId).status() != JobStatus.CANCELLED) {
                 // Job status is not CANCELLED, but failed to update
                 toolResult.isError(true)
                         .addTextContent("Failed to update job status to CANCELLED for job: " + jobId);
@@ -278,7 +278,7 @@ public class JobService {
                 processJob(job);
             } finally {
                 synchronized (futureLifecycleLock) {
-                    futureStorageService.remove(job.id().toString());
+                    futureRepository.remove(job.id().toString());
                 }
             }
         }
@@ -297,7 +297,7 @@ public class JobService {
         // Set job status to inprogress
         try {
 
-            jobStorageService.computeIfPresent(
+            jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithStatus(JobStatus.IN_PROGRESS),
                     isJobInFinalState);
@@ -321,7 +321,7 @@ public class JobService {
                         ToolRegistry.getInstance().getToolTimeout(filePath),
                         TimeUnit.MILLISECONDS);
 
-                jobStorageService.computeIfPresent(
+                jobRepository.computeIfPresent(
                         job.id().toString(),
                         job.WithResult(Map.of(JobStatus.COMPLETED.getLabel(), result))
                                 .WithStatus(JobStatus.COMPLETED),
@@ -331,7 +331,7 @@ public class JobService {
         } catch (IllegalArgumentException e) {
             log.error("Error processing job " + job.id() + ": " + e.getMessage());
 
-            jobStorageService.computeIfPresent(
+            jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithResult(Map.of(JobStatus.ERROR.getLabel(), e.getMessage()))
                             .WithStatus(JobStatus.ERROR),
@@ -341,7 +341,7 @@ public class JobService {
             log.error("Job processing was interrupted for job " + job.id() + ": " + e.getMessage());
             Thread.currentThread().interrupt(); // Restore interrupted status
 
-            jobStorageService.computeIfPresent(
+            jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithResult(Map.of(JobStatus.CANCELLED.getLabel(), "Job was interrupted"))
                             .WithStatus(JobStatus.CANCELLED),
@@ -350,7 +350,7 @@ public class JobService {
         } catch (StatusRuntimeException e) {
             log.error("WORKERERROR for job " + job.id() + ": " + e.getMessage());
 
-            jobStorageService.computeIfPresent(
+            jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithResult(
                             Map.of(WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel(),
@@ -361,7 +361,7 @@ public class JobService {
         } catch (RuntimeException e) {
             log.error("No workers available!");
 
-            jobStorageService.computeIfPresent(
+            jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithStatus(JobStatus.ERROR)
                             .WithResult(Map.of(JobStatus.ERROR.getLabel(), "Server is not available!")),
