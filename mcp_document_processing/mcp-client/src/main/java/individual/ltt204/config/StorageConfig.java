@@ -5,30 +5,29 @@ import java.util.concurrent.Future;
 
 import individual.ltt204.entities.CallEntry;
 import individual.ltt204.entities.Job;
-import individual.ltt204.repository.ConcurrentHashMapKeyValueStore;
+import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
 import individual.ltt204.repository.IRepository;
-import individual.ltt204.repository.KeyValueStore;
-import individual.ltt204.repository.RedisKeyValueStore;
+import individual.ltt204.repository.RedisKeyValueRepository;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
 
 public class StorageConfig {
 
-    public static KeyValueStore<String, Job> getJobStorageService() {
-        KeyValueStore<String, Job> jobStorage = new RedisKeyValueStore<>(
+    public static IRepository<String, Job> getJobStorageService() {
+        IRepository<String, Job> jobStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
                 "jobs:", Job.class, 3, 3600);
 
         return jobStorage;
     }
 
-    public static KeyValueStore<String, Future<?>> getFutureActiveStorageService() {
-        return new ConcurrentHashMapKeyValueStore<>();
+    public static IRepository<String, Future<?>> getFutureActiveStorageService() {
+        return new ConcurrentHashMapKeyValueRepository<>();
     }
 
-    public static KeyValueStore<String, CallEntry> getCallEntryStorageService() {
-        KeyValueStore<String, CallEntry> callEntryStorage = new RedisKeyValueStore<>(
+    public static IRepository<String, CallEntry> getCallEntryStorageService() {
+        IRepository<String, CallEntry> callEntryStorage = new RedisKeyValueRepository<>(
                 getRedisClient(),
                 "calls:", CallEntry.class, 3, 3600);
 

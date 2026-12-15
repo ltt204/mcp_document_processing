@@ -1,19 +1,44 @@
 package individual.ltt204.repository;
 
+import java.util.function.Predicate;
+
 /**
- * IStorageService
- * A generic interface for storage services.
+ * KeyValueStore
  * 
- * @param <T> the type of objects to be stored
+ * @param <K>
+ * @param <V>
  */
-public interface IRepository<T> {
-    T store(String key, T value);
+public interface KeyValueStore<K, V> {
+    /**
+     * Computes a new value for the specified key if it is present and satisfies the
+     * given condition. If the key is not present, nothing will be computed.
+     *
+     * @param key    the key to compute the value for
+     * @param value  the new value to be computed
+     * @param skipIf the condition to check if the compution for
+     *               existing value should be skipped
+     * @return true if the value was computed and updated, false otherwise
+     */
+    boolean computeIfPresent(K key, V value, Predicate<V> skipIf);
 
-    boolean checkAndUpdate(String key, T value);
+    /**
+     * Computes a new value for the specified key if it is present. If the key is
+     * not present, nothing will be computed.
+     *
+     * @param key   the key to compute the value for
+     * @param value the new value to be computed
+     * @return true if the value was computed and updated, false otherwise
+     */
+    boolean computeIfPresent(K key, V value);
 
-    T retrieve(String key);
+    boolean compute(K key, V value);
 
-    void delete(String key);
+    V get(K key);
 
-    int getCount();
+    boolean putIfAbsent(K key, V value);
+
+    void remove(K key);
+
+    int size();
+
 }
