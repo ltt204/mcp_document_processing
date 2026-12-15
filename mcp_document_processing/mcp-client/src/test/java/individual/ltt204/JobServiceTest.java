@@ -24,7 +24,6 @@ import individual.ltt204.config.TestConfig;
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
 import individual.ltt204.repository.IRepository;
-import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.IParsingService;
 import individual.ltt204.tools.ParserTool;
@@ -32,10 +31,9 @@ import individual.ltt204.tools.ToolRegistry;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 
 public class JobServiceTest {
-    private IRepository<Future<?>> futureStorageService;
+    private IRepository<String, Future<?>> futureStorageService;
     private ExecutorService pool;
     private IParsingService slowParsingService;
-    private McpClient mcpClient;
     private JobService jobService;
     private ToolRegistry toolRegistry;
     private CountDownLatch started;
@@ -109,7 +107,7 @@ public class JobServiceTest {
 
         assertTrue(started.await(1, TimeUnit.SECONDS), "two workers reached parse()");
         assertEquals(2, jobService.getJobCount(), "There should be 2 jobs in the queue");
-        assertEquals(2, futureStorageService.getCount(), "There should be 2 active futures in the queue");
+        assertEquals(2, futureStorageService.size(), "There should be 2 active futures in the queue");
 
         jobService.cancelJob(jobId1);
         jobService.cancelJob(jobId2);
@@ -118,7 +116,7 @@ public class JobServiceTest {
         pool.shutdown();
         assertTrue(pool.awaitTermination(1, TimeUnit.SECONDS)); // basically wait for the pool to finish submitted jobs
 
-        assertEquals(0, futureStorageService.getCount(),
+        assertEquals(0, futureStorageService.size(),
                 "There should be 0 active futures in the queue after cancellation");
 
         for (String jobId : List.of(jobId1, jobId2)) {
@@ -170,7 +168,7 @@ public class JobServiceTest {
         Job job = awaitJobStatus(jobId, JobStatus.COMPLETED);
 
         assertEquals("fast", job.result().get("result"));
-        assertEquals(0, futureStorageService.getCount());
+        assertEquals(0, futureStorageService.size());
     }
 
     @Test
@@ -197,7 +195,7 @@ public class JobServiceTest {
         Job job = awaitJobStatus(jobId, JobStatus.COMPLETED);
 
         assertEquals("fast", job.result().get("result"));
-        assertEquals(0, futureStorageService.getCount());
+        assertEquals(0, futureStorageService.size());
 
         var result = jobService.cancelJob(jobId);
         assertTrue(result.isError());
@@ -247,7 +245,7 @@ public class JobServiceTest {
 
         assertEquals(JobStatus.CANCELLED, jobService.retrieveJob(jobId3).status(),
                 "Job 3 should be cancelled");
-        assertEquals(0, futureStorageService.getCount());
+        assertEquals(0, futureStorageService.size());
         assertEquals(2, parserCalls.get());
     }
 

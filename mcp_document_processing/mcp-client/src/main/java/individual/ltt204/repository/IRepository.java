@@ -8,7 +8,7 @@ import java.util.function.Predicate;
  * @param <K>
  * @param <V>
  */
-public interface KeyValueStore<K, V> {
+public interface IRepository<K, V> {
     /**
      * Computes a new value for the specified key if it is present and satisfies the
      * given condition. If the key is not present, nothing will be computed.

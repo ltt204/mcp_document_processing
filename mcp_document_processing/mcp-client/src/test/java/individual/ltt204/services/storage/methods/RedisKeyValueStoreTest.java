@@ -18,11 +18,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
+import individual.ltt204.repository.RedisKeyValueRepository;
 import redis.clients.jedis.RedisClient;
 
 class RedisKeyValueStoreTest {
     private RedisClient redisClient;
-    private RedisKeyValueStore<String, String> store;
+    private RedisKeyValueRepository<String, String> store;
     private String keyPrefix;
 
     @BeforeEach
@@ -33,7 +34,7 @@ class RedisKeyValueStoreTest {
             Assumptions.assumeTrue("PONG".equals(redisClient.ping()),
                     "Redis is not available at the configured redis.url");
             keyPrefix = "test:redis-store:" + UUID.randomUUID() + ":";
-            store = new RedisKeyValueStore<>(redisClient, keyPrefix, String.class, 3, 3600);
+            store = new RedisKeyValueRepository<>(redisClient, keyPrefix, String.class, 3, 3600);
         } catch (RuntimeException exception) {
             redisClient.close();
             redisClient = null;

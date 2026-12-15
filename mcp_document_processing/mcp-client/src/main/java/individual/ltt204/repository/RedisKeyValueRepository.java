@@ -1,4 +1,4 @@
-package individual.ltt204.services.storage.methods;
+package individual.ltt204.repository;
 
 import java.util.HashSet;
 import java.util.List;
@@ -17,8 +17,8 @@ import redis.clients.jedis.resps.ScanResult;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
-    private static final Logger log = LoggerFactory.getLogger(RedisKeyValueStore.class);
+public class RedisKeyValueRepository<K, V> implements IRepository<K, V> {
+    private static final Logger log = LoggerFactory.getLogger(RedisKeyValueRepository.class);
     private final RedisClient redisClient;
     private final String keyPrefix;
     private final ObjectMapper objectMapper = Config.getObjectMapper();
@@ -26,7 +26,7 @@ public class RedisKeyValueStore<K, V> implements KeyValueStore<K, V> {
     private final int maxRetries;
     private final int expirationSeconds;
 
-    public RedisKeyValueStore(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
+    public RedisKeyValueRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
             int expirationSeconds) {
         if (maxRetries < 1 || expirationSeconds < 1) {
             throw new IllegalArgumentException("Invalid maxRetries or expirationSeconds. Both must be greater than 0.");

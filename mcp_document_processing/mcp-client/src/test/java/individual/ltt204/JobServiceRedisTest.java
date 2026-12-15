@@ -31,20 +31,17 @@ import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
 import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
 import individual.ltt204.repository.IRepository;
-import individual.ltt204.repository.IRepository;
 import individual.ltt204.repository.RedisKeyValueRepository;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.IParsingService;
-import individual.ltt204.services.storage.ActiveFutureStorageService;
-import individual.ltt204.services.storage.JobStorageService;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import redis.clients.jedis.RedisClient;
 
 public class JobServiceRedisTest {
-    private IRepository<Job> jobStorageService;
-    private IRepository<Future<?>> futureStorageService;
+    private IRepository<String, Job> jobStorageService;
+    private IRepository<String, Future<?>> futureStorageService;
     private ThreadPoolExecutor pool;
     private ScheduledExecutorService scheduler;
     private IParsingService slowParsingService;
@@ -72,14 +69,13 @@ public class JobServiceRedisTest {
 
         jobKeyPrefix = "test:key:" + UUID.randomUUID() + ":";
         parserCalls = new AtomicInteger(0);
+
         jobStorage = new RedisKeyValueRepository<>(redisClient, jobKeyPrefix, Job.class, 3, 3600);
-        jobStorageService = new JobStorageService(jobStorage);
-
-        futureStorageService = new ActiveFutureStorageService(new ConcurrentHashMapKeyValueRepository<>());
-
+        futureStorageService = new ConcurrentHashMapKeyValueRepository<>();
         pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
         scheduler = Executors.newSingleThreadScheduledExecutor();
+
         jobService = JobService.newBuilder()
                 .jobRepository(jobStorageService)
                 .futureRepository(futureStorageService)
@@ -145,7 +141,7 @@ public class JobServiceRedisTest {
 
         assertTrue(started.await(1, TimeUnit.SECONDS), "two workers reached parse()");
         assertEquals(2, jobService.getJobCount(), "There should be 2 jobs in the queue");
-        assertEquals(2, futureStorageService.getCount(), "There should be 2 active futures in the queue");
+        assertEquals(2, futureStorageService.size(), "There should be 2 active futures in the queue");
 
         jobService.cancelJob(jobId1);
         jobService.cancelJob(jobId2);
@@ -154,7 +150,7 @@ public class JobServiceRedisTest {
         pool.shutdown();
         assertTrue(pool.awaitTermination(1, TimeUnit.SECONDS));
 
-        assertEquals(0, futureStorageService.getCount(),
+        assertEquals(0, futureStorageService.size(),
                 "There should be 0 active futures in the queue after cancellation");
 
         for (String jobId : List.of(jobId1, jobId2)) {
@@ -287,7 +283,7 @@ public class JobServiceRedisTest {
         Job job = awaitJobStatus(jobId, JobStatus.COMPLETED);
 
         assertEquals("fast", job.result().get("result"));
-        assertEquals(0, futureStorageService.getCount());
+        assertEquals(0, futureStorageService.size());
     }
 
     @Test
@@ -313,7 +309,7 @@ public class JobServiceRedisTest {
         Job job = awaitJobStatus(jobId, JobStatus.COMPLETED);
 
         assertEquals("fast", job.result().get("result"));
-        assertEquals(0, futureStorageService.getCount());
+        assertEquals(0, futureStorageService.size());
 
         var result = jobService.cancelJob(jobId);
         assertTrue(result.isError());
@@ -361,7 +357,7 @@ public class JobServiceRedisTest {
 
         assertEquals(JobStatus.CANCELLED, jobService.retrieveJob(jobId3).status(),
                 "Job 3 should be cancelled");
-        assertEquals(0, futureStorageService.getCount());
+        assertEquals(0, futureStorageService.size());
         assertEquals(2, parserCalls.get());
     }
 
