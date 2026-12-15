@@ -7,6 +7,7 @@ import individual.ltt204.entities.CallEntry;
 import individual.ltt204.entities.Job;
 import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
 import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.JobRepository;
 import individual.ltt204.repository.RedisKeyValueRepository;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
@@ -15,7 +16,7 @@ import redis.clients.jedis.RedisClient;
 public class StorageConfig {
 
     public static IRepository<String, Job> getJobRepository() {
-        IRepository<String, Job> jobStorage = new RedisKeyValueRepository<>(
+        IRepository<String, Job> jobStorage = new JobRepository(
                 getRedisClient(),
                 "client:jobs:", Job.class, 3, 3600);
 

@@ -18,13 +18,13 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 public class RedisKeyValueRepository<K, V> implements IRepository<K, V> {
-    private static final Logger log = LoggerFactory.getLogger(RedisKeyValueRepository.class);
-    private final RedisClient redisClient;
-    private final String keyPrefix;
-    private final ObjectMapper objectMapper = Config.getObjectMapper();
-    private final Class<V> valueType;
-    private final int maxRetries;
-    private final int expirationSeconds;
+    protected static final Logger log = LoggerFactory.getLogger(RedisKeyValueRepository.class);
+    protected final RedisClient redisClient;
+    protected final String keyPrefix;
+    protected final ObjectMapper objectMapper = Config.getObjectMapper();
+    protected final Class<V> valueType;
+    protected final int maxRetries;
+    protected final int expirationSeconds;
 
     public RedisKeyValueRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
             int expirationSeconds) {

@@ -31,8 +31,6 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 public class JobService {
     private static final Logger log = LoggerFactory.getLogger(JobService.class);
 
-    private final Predicate<Job> isJobInFinalState = job -> JobStatus.FINAL_STATES.contains(job.status());
-
     private IRepository<String, Job> jobRepository;
     private IRepository<String, Future<?>> futureRepository;
     private ThreadPoolExecutor pool;
@@ -238,8 +236,7 @@ public class JobService {
         boolean updated = jobRepository.computeIfPresent(
                 job.id().toString(),
                 job.WithResult(Map.of(JobStatus.CANCELLED.getLabel(), "Job is cancelled!"))
-                        .WithStatus(JobStatus.CANCELLED),
-                isJobInFinalState);
+                        .WithStatus(JobStatus.CANCELLED));
 
         var toolResult = CallToolResult.builder();
 
@@ -299,8 +296,7 @@ public class JobService {
 
             jobRepository.computeIfPresent(
                     job.id().toString(),
-                    job.WithStatus(JobStatus.IN_PROGRESS),
-                    isJobInFinalState);
+                    job.WithStatus(JobStatus.IN_PROGRESS));
 
             if (Thread.currentThread().isInterrupted()) {
                 throw new InterruptedException("Job processing was interrupted");
@@ -324,8 +320,7 @@ public class JobService {
                 jobRepository.computeIfPresent(
                         job.id().toString(),
                         job.WithResult(Map.of(JobStatus.COMPLETED.getLabel(), result))
-                                .WithStatus(JobStatus.COMPLETED),
-                        isJobInFinalState);
+                                .WithStatus(JobStatus.COMPLETED));
             });
 
         } catch (IllegalArgumentException e) {
@@ -334,8 +329,7 @@ public class JobService {
             jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithResult(Map.of(JobStatus.ERROR.getLabel(), e.getMessage()))
-                            .WithStatus(JobStatus.ERROR),
-                    isJobInFinalState);
+                            .WithStatus(JobStatus.ERROR));
 
         } catch (InterruptedException e) {
             log.error("Job processing was interrupted for job " + job.id() + ": " + e.getMessage());
@@ -344,8 +338,7 @@ public class JobService {
             jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithResult(Map.of(JobStatus.CANCELLED.getLabel(), "Job was interrupted"))
-                            .WithStatus(JobStatus.CANCELLED),
-                    isJobInFinalState);
+                            .WithStatus(JobStatus.CANCELLED));
 
         } catch (StatusRuntimeException e) {
             log.error("WORKERERROR for job " + job.id() + ": " + e.getMessage());
@@ -355,8 +348,7 @@ public class JobService {
                     job.WithResult(
                             Map.of(WorkerErrorCode.getJobStatus(e.getStatus().getCode()).getLabel(),
                                     WorkerErrorCode.getMessage(e.getStatus().getCode())))
-                            .WithStatus(WorkerErrorCode.getJobStatus(e.getStatus().getCode())),
-                    isJobInFinalState);
+                            .WithStatus(WorkerErrorCode.getJobStatus(e.getStatus().getCode())));
 
         } catch (RuntimeException e) {
             log.error("No workers available!");
@@ -364,8 +356,7 @@ public class JobService {
             jobRepository.computeIfPresent(
                     job.id().toString(),
                     job.WithStatus(JobStatus.ERROR)
-                            .WithResult(Map.of(JobStatus.ERROR.getLabel(), "Server is not available!")),
-                    isJobInFinalState);
+                            .WithResult(Map.of(JobStatus.ERROR.getLabel(), "Server is not available!")));
         }
     }
 }
