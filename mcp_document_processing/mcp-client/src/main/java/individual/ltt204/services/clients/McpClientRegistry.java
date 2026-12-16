@@ -42,7 +42,7 @@ public class McpClientRegistry {
     public void replaceAll(List<Heartbeat> heartbeats) {
         mcpClient.clear();
         for (Heartbeat heartbeat : heartbeats) {
-            McpClient client = WorkerConfig.getClient(heartbeat.getWorkerAddress());
+            McpClient client = WorkerConfig.getClient(heartbeat);
             mcpClient.put(heartbeat.getWorkerId(), client);
         }
     }

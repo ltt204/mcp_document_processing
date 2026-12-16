@@ -2,6 +2,7 @@ package individual.ltt204.services.clients;
 
 import java.util.concurrent.TimeUnit;
 
+import individual.ltt204.entities.WorkerStatus;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.grpc.ParsingResult;
 import individual.ltt204.grpc.ParsingServiceGrpc;
@@ -11,9 +12,13 @@ import io.grpc.StatusRuntimeException;
 
 public class McpClient {
     private final ParsingServiceBlockingStub blockingStub;
+    private final String workerID;
+    private final WorkerStatus workerStatus;
 
-    public McpClient(ManagedChannel channel) {
+    public McpClient(ManagedChannel channel, String workerID, WorkerStatus workerStatus) {
         this.blockingStub = ParsingServiceGrpc.newBlockingStub(channel);
+        this.workerID = workerID;
+        this.workerStatus = workerStatus;
     }
 
     /**
@@ -31,5 +36,13 @@ public class McpClient {
                 .convert(request);
 
         return response.getContent();
+    }
+
+    public String getWorkerID() {
+        return workerID;
+    }
+
+    public WorkerStatus getWorkerStatus() {
+        return workerStatus;
     }
 }

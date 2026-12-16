@@ -7,6 +7,8 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import individual.ltt204.entities.Heartbeat;
+import individual.ltt204.entities.WorkerStatus;
 import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.services.clients.McpClientRegistry;
 import individual.ltt204.services.job.JobDispatcher;
@@ -25,37 +27,21 @@ public class WorkerConfig {
         return Arrays.asList(addresses.split(","));
     }
 
-    @Deprecated
-    public static ManagedChannel getManagedChannel() {
-        String target = "localhost:50051";
-
-        ManagedChannel channel = ManagedChannelBuilder.forTarget(target)
-                .usePlaintext()
-                .maxInboundMessageSize(10 * 1024 * 1024) // Set max message's size to 10 MB
-                .build();
-
-        return channel;
-    }
-
-    @Deprecated
-    public static McpClient getClient() {
-        ManagedChannel channel = getManagedChannel();
-        return new McpClient(channel);
-    }
-
-    public static McpClient getClient(String target) {
-
-        if (!ConnectionTester.canConnect(target, 2000, TimeUnit.MILLISECONDS)) {
+    public static McpClient getClient(Heartbeat heartbeat) {
+        if (!ConnectionTester.canConnect(heartbeat.getWorkerAddress(), 2000, TimeUnit.MILLISECONDS)) {
             log.error(
-                    "Warning: Unable to connect to target: " + target + ". The client may not function properly.");
+                    "Warning: Unable to connect to target: " + heartbeat.getWorkerAddress()
+                            + ". The client may not function properly.");
             return null;
         }
 
         return new McpClient(
-                ManagedChannelBuilder.forTarget(target)
+                ManagedChannelBuilder.forTarget(heartbeat.getWorkerAddress())
                         .usePlaintext()
                         .maxInboundMessageSize(10 * 1024 * 1024) // Set max message's size to 10 MB
-                        .build());
+                        .build(),
+                heartbeat.getWorkerId(),
+                heartbeat.getStatus());
     }
 
     public static JobDispatcher getJobDispatcher() {
