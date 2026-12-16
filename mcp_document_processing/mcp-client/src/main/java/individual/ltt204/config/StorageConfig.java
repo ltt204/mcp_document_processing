@@ -69,6 +69,6 @@ public class StorageConfig {
     }
 
     public static HeartbeatRepository getHeartbeatRepository() {
-        return new HeartbeatRepository(getRedisClient(), "client:heartbeats:");
+        return new HeartbeatRepository(getRedisClient(), "worker:heartbeats:");
     }
 }

@@ -8,12 +8,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import individual.ltt204.entities.Heartbeat;
-import individual.ltt204.entities.WorkerStatus;
 import individual.ltt204.services.clients.McpClient;
-import individual.ltt204.services.clients.McpClientRegistry;
 import individual.ltt204.services.job.JobDispatcher;
 import individual.ltt204.utils.ConnectionTester;
-import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 
 public class WorkerConfig {
@@ -41,23 +38,12 @@ public class WorkerConfig {
                         .maxInboundMessageSize(10 * 1024 * 1024) // Set max message's size to 10 MB
                         .build(),
                 heartbeat.getWorkerId(),
-                heartbeat.getStatus());
+                heartbeat.getStatus(),
+                heartbeat.getWorkerAddress(),
+                heartbeat.getTimestamp());
     }
 
     public static JobDispatcher getJobDispatcher() {
         return new JobDispatcher();
-    }
-
-    public static void registerMcpClients() {
-        McpClientRegistry registry = McpClientRegistry.getInstance();
-
-        List<String> workerAddresses = getWorkerAddresses();
-        for (String address : workerAddresses) {
-            McpClient client = getClient(address);
-            if (client == null) {
-                continue;
-            }
-            registry.registerClient(address, client);
-        }
     }
 }
