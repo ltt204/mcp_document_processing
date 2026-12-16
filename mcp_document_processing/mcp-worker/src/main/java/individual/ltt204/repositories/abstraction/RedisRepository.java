@@ -1,4 +1,4 @@
-package individual.ltt204.repositories;
+package individual.ltt204.repositories.abstraction;
 
 import java.util.HashSet;
 import java.util.List;
@@ -47,7 +47,7 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
                 }
                 V existingValue = objectMapper.readValue(currentValue.get(), valueType);
 
-                if (skipIf.test(existingValue)) {
+                if (skipIf != null && skipIf.test(existingValue)) {
                     atx.unwatch();
                     return false; // Condition not satisfied, nothing to compute
                 }
@@ -75,48 +75,6 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
             }
         }
         // Failed to computeIfPresent after serveral retries
-        throw new RuntimeException("Server is busy or unavailable.");
-    }
-
-    @Override
-    public boolean computeIfPresent(K key, V value) {
-        for (int i = 0; i < maxRetries; i++) {
-            try (AbstractTransaction atx = redisClient.transaction(false)) {
-                String redisKey = keyPrefix + key.toString();
-                atx.watch(redisKey);
-
-                Response<String> currentValue = atx.get(redisKey);
-
-                if (currentValue.get() != null) {
-                    String newValueJson = objectMapper.writeValueAsString(value);
-
-                    atx.multi();
-                    atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
-                    List<Object> result = atx.exec();
-
-                    if (result == null) {
-                        // Transaction failed due to a watch condition, retry
-                        continue;
-                    }
-
-                    return true;
-                }
-
-                return false;
-            } catch (Exception e) {
-                // Handle the exception (e.g., log it)
-                System.err.println("Error during computeIfPresent: " + e.getMessage());
-                // Optionally, you can add a small delay before retrying
-                try {
-                    Thread.sleep(100); // Sleep for 100 milliseconds before retrying
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt(); // Restore interrupted status
-                    throw new RuntimeException("Thread interrupted during retry", ie);
-                }
-            }
-        }
-
-        // "Failed to computeIfPresent after serveral retries
         throw new RuntimeException("Server is busy or unavailable.");
     }
 

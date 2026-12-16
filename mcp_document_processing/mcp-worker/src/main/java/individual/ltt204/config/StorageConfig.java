@@ -4,10 +4,10 @@ import java.time.Duration;
 import java.util.concurrent.Future;
 
 import individual.ltt204.entities.Job;
-import individual.ltt204.repositories.ConcurrentHashMapRepository;
-import individual.ltt204.repositories.IRepository;
-import individual.ltt204.repositories.RedisRepository;
-import individual.ltt204.services.redis.RedisSetService;
+import individual.ltt204.repositories.HeartbeatRepository;
+import individual.ltt204.repositories.abstraction.ConcurrentHashMapRepository;
+import individual.ltt204.repositories.abstraction.IRepository;
+import individual.ltt204.repositories.abstraction.RedisRepository;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
@@ -25,10 +25,10 @@ public class StorageConfig {
                 "worker:jobs:", Job.class, maxRetries, expirationSeconds);
     }
 
-    public static RedisSetService getHeartbeatRepository() {
-        int interval = Integer.parseInt(Config.getDotenv().get("REDIS_HEARTBEAT_INTERVAL_SECONDS", "3"));
+    public static HeartbeatRepository getHeartbeatRepository() {
+        int timeToLive = Integer.parseInt(Config.getDotenv().get("WORKER_HEARTBEAT_TTL_SECONDS", "5"));
 
-        return new RedisSetService(getRedisClient());
+        return new HeartbeatRepository(getRedisClient(), timeToLive);
     }
 
     public static ConnectionPoolConfig getRedisPoolConfig() {

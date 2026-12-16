@@ -1,4 +1,4 @@
-package individual.ltt204.repositories;
+package individual.ltt204.repositories.abstraction;
 
 import java.util.function.Predicate;
 
@@ -20,16 +20,6 @@ public interface IRepository<K, V> {
      * @return true if the value was computed and updated, false otherwise
      */
     boolean computeIfPresent(K key, V value, Predicate<V> skipIf);
-
-    /**
-     * Computes a new value for the specified key if it is present. If the key is
-     * not present, nothing will be computed.
-     *
-     * @param key   the key to compute the value for
-     * @param value the new value to be computed
-     * @return true if the value was computed and updated, false otherwise
-     */
-    boolean computeIfPresent(K key, V value);
 
     boolean compute(K key, V value);
 

@@ -13,7 +13,7 @@ public class RedisSetService {
         this.redisClient = redisClient;
     }
 
-    public long addToSet(String key, Heartbeat value, int timeToLive, TimeUnit timeUnit) {
+    public long store(String key, Heartbeat value, int timeToLive, TimeUnit timeUnit) {
         long result = redisClient.sadd(key, value.toString());
         redisClient.expire(key, (int) timeUnit.toSeconds(timeToLive));
         return result;

@@ -14,7 +14,7 @@ import individual.ltt204.entities.JobStatus;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.grpc.ParsingResult;
 import individual.ltt204.grpc.ParsingServiceGrpc;
-import individual.ltt204.repositories.IRepository;
+import individual.ltt204.repositories.abstraction.IRepository;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.grpc.Status;
@@ -76,7 +76,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
 
         private void updateJob(JobStatus status, Map<String, Object> result) {
             Job updatedJob = job.WithResult(result).WithStatus(status);
-            if (!idempotencyRepository.computeIfPresent(job.id().toString(), updatedJob)) {
+            if (!idempotencyRepository.computeIfPresent(job.id().toString(), updatedJob, null)) {
                 log.warn("Could not update stored job {} to status {}", job.id(), status);
             }
         }
@@ -211,7 +211,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
                     String errorMessage = "Job was rejected: " + String.valueOf(e.getMessage());
                     Job rejectedJob = job.WithResult(Map.of(JobStatus.ERROR.getLabel(), errorMessage))
                             .WithStatus(JobStatus.ERROR);
-                    idempotencyRepository.computeIfPresent(jobId, rejectedJob);
+                    idempotencyRepository.computeIfPresent(jobId, rejectedJob, null);
                     responseObserver.onError(
                             Status.RESOURCE_EXHAUSTED
                                     .withDescription(errorMessage)

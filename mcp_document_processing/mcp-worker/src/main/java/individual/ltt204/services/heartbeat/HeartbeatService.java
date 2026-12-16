@@ -7,17 +7,17 @@ import org.slf4j.LoggerFactory;
 
 import individual.ltt204.entities.Heartbeat;
 import individual.ltt204.entities.WorkerStatus;
-import individual.ltt204.services.redis.RedisSetService;
+import individual.ltt204.repositories.HeartbeatRepository;
 
 public class HeartbeatService {
     private static final Logger log = LoggerFactory.getLogger(HeartbeatService.class);
 
     private final String workerId;
     private final int timeToLive;
-    private final RedisSetService heartbeatRepository;
+    private final HeartbeatRepository heartbeatRepository;
     private final ScheduledThreadPoolExecutor schedulerExecutor;
 
-    public HeartbeatService(String workerId, int timeToLive, RedisSetService heartbeatRepository,
+    public HeartbeatService(String workerId, int timeToLive, HeartbeatRepository heartbeatRepository,
             ScheduledThreadPoolExecutor schedulerExecutor) {
         this.workerId = workerId;
         this.timeToLive = timeToLive;
@@ -28,9 +28,8 @@ public class HeartbeatService {
     public void start() {
         schedulerExecutor.scheduleAtFixedRate(() -> {
             try {
-                heartbeatRepository.addToSet(workerId,
-                        new Heartbeat(workerId, WorkerStatus.IDLE, System.currentTimeMillis()), timeToLive,
-                        java.util.concurrent.TimeUnit.SECONDS);
+                heartbeatRepository.compute(workerId,
+                        new Heartbeat(workerId, WorkerStatus.IDLE, System.currentTimeMillis()));
                 log.info("Heartbeat sent for worker: " + workerId);
             } catch (Exception e) {
                 log.error("Failed to send heartbeat for worker: " + workerId, e);
