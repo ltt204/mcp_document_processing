@@ -80,6 +80,16 @@ public class HeartbeatService {
         }, 0, timeToLive / 2, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    public void setStatus(WorkerStatus newStatus) {
+        try {
+            heartbeatRepository.compute(workerId, new Heartbeat(workerId, newStatus,
+                    workerAddress, System.currentTimeMillis()));
+            log.info("Worker status flipped to: " + newStatus);
+        } catch (Exception e) {
+            log.error("Failed to flip worker status for worker: " + workerId, e);
+        }
+    }
+
     public void stop() {
         schedulerExecutor.shutdown();
         try {

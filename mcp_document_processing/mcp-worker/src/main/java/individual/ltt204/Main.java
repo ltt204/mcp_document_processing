@@ -20,12 +20,19 @@ public final class Main {
     public static void main(String[] args) throws IOException, InterruptedException {
         ParsingToolConfig.registerParsingTools();
 
-        int port = Integer.parseInt(Config.getDotenv().get("WORKER_CONTAINER_PORT", "50051"));
+        int port = Integer.parseInt(Config.getDotenv().get("WORKER_CONTAINER_PORT", "50051")); // This only works inside
+                                                                                               // the docker container.
 
         HeartbeatService heartbeatService = HeartbeatService.newBuilder()
                 .setWorkerId(Config.getDotenv().get("WORKER_ID", "worker-1"))
                 .setTimeToLive(Integer.parseInt(Config.getDotenv().get("WORKER_HEARTBEAT_INTERVAL_SECONDS", "3")))
-                .setWorkerAddress(Config.getDotenv().get("WORKER_ADDRESS", "localhost:50051"))
+                .setWorkerAddress(Config.getDotenv().get("WORKER_ADDRESS", "localhost:50051")) // This is for telling
+                                                                                               // the client which is
+                                                                                               // the right public
+                                                                                               // address to connect to
+                                                                                               // the worker. Different
+                                                                                               // from the docker
+                                                                                               // internal port.
                 .setHeartbeatRepository(StorageConfig.getHeartbeatRepository())
                 .setSchedulerExecutor(new ScheduledThreadPoolExecutor(1))
                 .build();
@@ -34,6 +41,7 @@ public final class Main {
                 .setFutureRepository(StorageConfig.getFutureRepository())
                 .setIdempotencyRepository(StorageConfig.getIdempotencyRepository())
                 .setPool(Config.getJobExecutorWithoutWaitingQueue(1, 1))
+                .setHeartbeatService(heartbeatService)
                 .build();
 
         Worker worker = new WorkerBuilder()

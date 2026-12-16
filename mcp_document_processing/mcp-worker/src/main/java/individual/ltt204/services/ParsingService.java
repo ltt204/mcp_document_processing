@@ -11,10 +11,12 @@ import org.slf4j.LoggerFactory;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
+import individual.ltt204.entities.WorkerStatus;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.grpc.ParsingResult;
 import individual.ltt204.grpc.ParsingServiceGrpc;
 import individual.ltt204.repositories.abstraction.IRepository;
+import individual.ltt204.services.heartbeat.HeartbeatService;
 import individual.ltt204.tools.ParserTool;
 import individual.ltt204.tools.ToolRegistry;
 import io.grpc.Status;
@@ -27,12 +29,14 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
     private IRepository<String, Future<?>> futureRepository;
     private IRepository<String, Job> idempotencyRepository;
     private ThreadPoolExecutor pool;
+    private HeartbeatService heartbeatService;
     private final Object futureStorageLock = new Object();
 
     private ParsingService(Builder builder) {
         this.futureRepository = builder.futureRepository;
         this.idempotencyRepository = builder.idempotencyRepository;
         this.pool = builder.pool;
+        this.heartbeatService = builder.heartbeatService;
     }
 
     public static Builder newBuilder() {
@@ -43,6 +47,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
         private IRepository<String, Future<?>> futureRepository;
         private IRepository<String, Job> idempotencyRepository;
         private ThreadPoolExecutor pool;
+        private HeartbeatService heartbeatService;
 
         public Builder setFutureRepository(IRepository<String, Future<?>> futureRepository) {
             this.futureRepository = futureRepository;
@@ -56,6 +61,11 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
 
         public Builder setPool(ThreadPoolExecutor pool) {
             this.pool = pool;
+            return this;
+        }
+
+        public Builder setHeartbeatService(HeartbeatService heartbeatService) {
+            this.heartbeatService = heartbeatService;
             return this;
         }
 
@@ -90,6 +100,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
             try {
                 log.info("Thread " + Thread.currentThread().getName() + " is processing job "
                         + request.getJobId() + " for file: " + request.getFilepath() + "\n\n");
+                heartbeatService.setStatus(WorkerStatus.BUSY);
 
                 String result = processJob(request.getFilepath());
 
@@ -138,6 +149,7 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
                                 .asRuntimeException());
             } finally {
                 synchronized (futureStorageLock) {
+                    heartbeatService.setStatus(WorkerStatus.IDLE);
                     futureRepository.remove(request.getJobId());
                 }
             }
