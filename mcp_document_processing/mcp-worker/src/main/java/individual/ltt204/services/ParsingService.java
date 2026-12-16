@@ -29,28 +29,32 @@ public class ParsingService extends ParsingServiceGrpc.ParsingServiceImplBase {
     private ThreadPoolExecutor pool;
     private final Object futureStorageLock = new Object();
 
-    private ParsingService(newBuilder builder) {
+    private ParsingService(Builder builder) {
         this.futureRepository = builder.futureRepository;
         this.idempotencyRepository = builder.idempotencyRepository;
         this.pool = builder.pool;
     }
 
-    public static class newBuilder {
+    public static Builder newBuilder() {
+        return new Builder();
+    }
+
+    public static class Builder {
         private IRepository<String, Future<?>> futureRepository;
         private IRepository<String, Job> idempotencyRepository;
         private ThreadPoolExecutor pool;
 
-        public newBuilder setFutureRepository(IRepository<String, Future<?>> futureRepository) {
+        public Builder setFutureRepository(IRepository<String, Future<?>> futureRepository) {
             this.futureRepository = futureRepository;
             return this;
         }
 
-        public newBuilder setIdempotencyRepository(IRepository<String, Job> idempotencyRepository) {
+        public Builder setIdempotencyRepository(IRepository<String, Job> idempotencyRepository) {
             this.idempotencyRepository = idempotencyRepository;
             return this;
         }
 
-        public newBuilder setPool(ThreadPoolExecutor pool) {
+        public Builder setPool(ThreadPoolExecutor pool) {
             this.pool = pool;
             return this;
         }

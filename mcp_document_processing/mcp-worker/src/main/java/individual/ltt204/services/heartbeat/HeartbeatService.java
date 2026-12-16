@@ -18,14 +18,53 @@ public class HeartbeatService {
     private final HeartbeatRepository heartbeatRepository;
     private final ScheduledThreadPoolExecutor schedulerExecutor;
 
-    public HeartbeatService(String workerId, int timeToLive, String workerAddress,
-            HeartbeatRepository heartbeatRepository,
-            ScheduledThreadPoolExecutor schedulerExecutor) {
-        this.workerId = workerId;
-        this.timeToLive = timeToLive;
-        this.workerAddress = workerAddress;
-        this.heartbeatRepository = heartbeatRepository;
-        this.schedulerExecutor = schedulerExecutor;
+    private HeartbeatService(Builder builder) {
+        this.workerId = builder.workerId;
+        this.timeToLive = builder.timeToLive;
+        this.workerAddress = builder.workerAddress;
+        this.heartbeatRepository = builder.heartbeatRepository;
+        this.schedulerExecutor = builder.schedulerExecutor;
+    }
+
+    public static Builder newBuilder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private String workerId;
+        private int timeToLive;
+        private String workerAddress;
+        private HeartbeatRepository heartbeatRepository;
+        private ScheduledThreadPoolExecutor schedulerExecutor;
+
+        public Builder setWorkerId(String workerId) {
+            this.workerId = workerId;
+            return this;
+        }
+
+        public Builder setTimeToLive(int timeToLive) {
+            this.timeToLive = timeToLive;
+            return this;
+        }
+
+        public Builder setWorkerAddress(String workerAddress) {
+            this.workerAddress = workerAddress;
+            return this;
+        }
+
+        public Builder setHeartbeatRepository(HeartbeatRepository heartbeatRepository) {
+            this.heartbeatRepository = heartbeatRepository;
+            return this;
+        }
+
+        public Builder setSchedulerExecutor(ScheduledThreadPoolExecutor schedulerExecutor) {
+            this.schedulerExecutor = schedulerExecutor;
+            return this;
+        }
+
+        public HeartbeatService build() {
+            return new HeartbeatService(this);
+        }
     }
 
     public void start() {

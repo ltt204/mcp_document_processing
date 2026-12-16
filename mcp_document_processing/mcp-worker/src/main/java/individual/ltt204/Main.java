@@ -21,7 +21,16 @@ public final class Main {
         ParsingToolConfig.registerParsingTools();
 
         int port = Integer.parseInt(Config.getDotenv().get("WORKER_CONTAINER_PORT", "50051"));
-        ParsingService parsingService = new ParsingService.newBuilder()
+
+        HeartbeatService heartbeatService = HeartbeatService.newBuilder()
+                .setWorkerId(Config.getDotenv().get("WORKER_ID", "worker-1"))
+                .setTimeToLive(Integer.parseInt(Config.getDotenv().get("WORKER_HEARTBEAT_INTERVAL_SECONDS", "3")))
+                .setWorkerAddress(Config.getDotenv().get("WORKER_ADDRESS", "localhost:50051"))
+                .setHeartbeatRepository(StorageConfig.getHeartbeatRepository())
+                .setSchedulerExecutor(new ScheduledThreadPoolExecutor(1))
+                .build();
+
+        ParsingService parsingService = ParsingService.newBuilder()
                 .setFutureRepository(StorageConfig.getFutureRepository())
                 .setIdempotencyRepository(StorageConfig.getIdempotencyRepository())
                 .setPool(Config.getJobExecutorWithoutWaitingQueue(1, 1))
@@ -31,13 +40,6 @@ public final class Main {
                 .setPort(port)
                 .services(List.of(parsingService.bindService()))
                 .build();
-
-        HeartbeatService heartbeatService = new HeartbeatService(
-                Config.getDotenv().get("WORKER_ID", "worker-1"),
-                Integer.parseInt(Config.getDotenv().get("WORKER_HEARTBEAT_INTERVAL_SECONDS", "3")),
-                Config.getDotenv().get("WORKER_ADDRESS", "localhost:50051"),
-                StorageConfig.getHeartbeatRepository(),
-                new ScheduledThreadPoolExecutor(1));
 
         heartbeatService.start();
         try {
