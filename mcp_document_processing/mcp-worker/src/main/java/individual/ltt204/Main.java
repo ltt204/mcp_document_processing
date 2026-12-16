@@ -35,6 +35,7 @@ public final class Main {
         HeartbeatService heartbeatService = new HeartbeatService(
                 Config.getDotenv().get("WORKER_ID", "worker-1"),
                 Integer.parseInt(Config.getDotenv().get("WORKER_HEARTBEAT_INTERVAL_SECONDS", "3")),
+                Config.getDotenv().get("WORKER_ADDRESS", "localhost:50051"),
                 StorageConfig.getHeartbeatRepository(),
                 new ScheduledThreadPoolExecutor(1));
 

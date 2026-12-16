@@ -14,13 +14,16 @@ public class HeartbeatService {
 
     private final String workerId;
     private final int timeToLive;
+    private final String workerAddress;
     private final HeartbeatRepository heartbeatRepository;
     private final ScheduledThreadPoolExecutor schedulerExecutor;
 
-    public HeartbeatService(String workerId, int timeToLive, HeartbeatRepository heartbeatRepository,
+    public HeartbeatService(String workerId, int timeToLive, String workerAddress,
+            HeartbeatRepository heartbeatRepository,
             ScheduledThreadPoolExecutor schedulerExecutor) {
         this.workerId = workerId;
         this.timeToLive = timeToLive;
+        this.workerAddress = workerAddress;
         this.heartbeatRepository = heartbeatRepository;
         this.schedulerExecutor = schedulerExecutor;
     }
@@ -29,7 +32,8 @@ public class HeartbeatService {
         schedulerExecutor.scheduleAtFixedRate(() -> {
             try {
                 heartbeatRepository.compute(workerId,
-                        new Heartbeat(workerId, WorkerStatus.IDLE, System.currentTimeMillis()));
+                        new Heartbeat(workerId, WorkerStatus.IDLE,
+                                workerAddress, System.currentTimeMillis()));
                 log.info("Heartbeat sent for worker: " + workerId);
             } catch (Exception e) {
                 log.error("Failed to send heartbeat for worker: " + workerId, e);

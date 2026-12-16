@@ -1,4 +1,4 @@
-package individual.ltt204.repository;
+package individual.ltt204.repository.abstraction;
 
 import java.util.HashSet;
 import java.util.List;
@@ -17,8 +17,8 @@ import redis.clients.jedis.resps.ScanResult;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-public class RedisKeyValueRepository<K, V> implements IRepository<K, V> {
-    protected static final Logger log = LoggerFactory.getLogger(RedisKeyValueRepository.class);
+public class RedisRepository<K, V> implements IRepository<K, V> {
+    protected static final Logger log = LoggerFactory.getLogger(RedisRepository.class);
     protected final RedisClient redisClient;
     protected final String keyPrefix;
     protected final ObjectMapper objectMapper = Config.getObjectMapper();
@@ -26,7 +26,7 @@ public class RedisKeyValueRepository<K, V> implements IRepository<K, V> {
     protected final int maxRetries;
     protected final int expirationSeconds;
 
-    public RedisKeyValueRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
+    public RedisRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
             int expirationSeconds) {
         if (maxRetries < 1 || expirationSeconds < 1) {
             throw new IllegalArgumentException("Invalid maxRetries or expirationSeconds. Both must be greater than 0.");
@@ -135,7 +135,11 @@ public class RedisKeyValueRepository<K, V> implements IRepository<K, V> {
                 String newValueJson = objectMapper.writeValueAsString(value);
 
                 atx.multi();
-                atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
+                if (expirationSeconds > 0) {
+                    atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
+                } else {
+                    atx.set(redisKey, newValueJson);
+                }
                 List<Object> result = atx.exec();
 
                 if (result == null) {
@@ -205,6 +209,29 @@ public class RedisKeyValueRepository<K, V> implements IRepository<K, V> {
         } catch (Exception e) {
             log.error("Error during size operation: " + e.getMessage());
             throw new RuntimeException("Error during size operation: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List<V> scan() {
+        try {
+            HashSet<V> values = new HashSet<>();
+            String pattern = keyPrefix + "*";
+            ScanResult<String> result = redisClient.scan(ScanParams.SCAN_POINTER_START,
+                    new ScanParams().match(pattern).count(500));
+
+            for (String key : result.getResult()) {
+                String valueJson = redisClient.get(key);
+                if (valueJson != null) {
+                    V value = objectMapper.readValue(valueJson, valueType);
+                    values.add(value);
+                }
+            }
+
+            return List.copyOf(values);
+        } catch (Exception e) {
+            log.error("Error during scanByNamespace operation: " + e.getMessage());
+            throw new RuntimeException("Error during scanByNamespace operation: " + e.getMessage(), e);
         }
     }
 }

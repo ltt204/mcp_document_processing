@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import individual.ltt204.config.TestConfig;
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
-import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.abstraction.IRepository;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.IParsingService;
 import individual.ltt204.tools.ParserTool;

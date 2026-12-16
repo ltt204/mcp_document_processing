@@ -4,12 +4,13 @@ import java.util.List;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
+import individual.ltt204.repository.abstraction.RedisRepository;
 import redis.clients.jedis.AbstractTransaction;
 import redis.clients.jedis.RedisClient;
 import redis.clients.jedis.Response;
 import redis.clients.jedis.params.SetParams;
 
-public class JobRepository extends RedisKeyValueRepository<String, Job> {
+public class JobRepository extends RedisRepository<String, Job> {
 
     public JobRepository(RedisClient redisClient, String keyPrefix, Class<Job> valueType, int maxRetries,
             int expirationSeconds) {

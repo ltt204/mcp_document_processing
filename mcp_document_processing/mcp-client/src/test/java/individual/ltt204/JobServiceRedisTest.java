@@ -29,9 +29,9 @@ import org.junit.jupiter.api.Test;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
-import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
-import individual.ltt204.repository.IRepository;
-import individual.ltt204.repository.RedisKeyValueRepository;
+import individual.ltt204.repository.abstraction.ConcurrentHashMapRepository;
+import individual.ltt204.repository.abstraction.IRepository;
+import individual.ltt204.repository.abstraction.RedisRepository;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.IParsingService;
 import individual.ltt204.tools.ParserTool;
@@ -70,8 +70,8 @@ public class JobServiceRedisTest {
         jobKeyPrefix = "test:key:" + UUID.randomUUID() + ":";
         parserCalls = new AtomicInteger(0);
 
-        jobStorage = new RedisKeyValueRepository<>(redisClient, jobKeyPrefix, Job.class, 3, 3600);
-        futureStorageService = new ConcurrentHashMapKeyValueRepository<>();
+        jobStorage = new RedisRepository<>(redisClient, jobKeyPrefix, Job.class, 3, 3600);
+        futureStorageService = new ConcurrentHashMapRepository<>();
         pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));
         scheduler = Executors.newSingleThreadScheduledExecutor();

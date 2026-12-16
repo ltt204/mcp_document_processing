@@ -15,7 +15,7 @@ import individual.ltt204.entities.Job;
 import individual.ltt204.entities.JobStatus;
 import individual.ltt204.errors.job.WorkerErrorCode;
 import individual.ltt204.grpc.ParsingRequest;
-import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.abstraction.IRepository;
 import individual.ltt204.retry.ExponentialBackoff;
 import individual.ltt204.services.clients.McpClient;
 import individual.ltt204.tools.ToolRegistry;
