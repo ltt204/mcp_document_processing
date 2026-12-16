@@ -27,10 +27,10 @@ public class HeartbeatService {
     public void start() {
         schedulerExecutor.scheduleWithFixedDelay(() -> {
             try {
-                log.info("Getting heartbeats from repository...");
+                log.info("Getting heartbeats from Redis...");
                 List<Heartbeat> heartbeats = heartbeatRepository.scan();
+                log.info("Fetched " + heartbeats.size() + " heartbeats from Redis.");
                 McpClientRegistry.getInstance().replaceAll(heartbeats);
-
             } catch (Exception e) {
                 log.error("Failed to get heartbeats from repository", e);
             }

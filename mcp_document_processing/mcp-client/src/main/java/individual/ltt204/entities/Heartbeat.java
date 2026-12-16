@@ -6,6 +6,9 @@ public class Heartbeat {
     private WorkerStatus status;
     private long timestamp;
 
+    public Heartbeat() {
+    }
+
     public Heartbeat(String workerId, WorkerStatus status, long timestamp) {
         this.workerId = workerId;
         this.status = status;

@@ -28,7 +28,7 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
 
     public RedisRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
             int expirationSeconds) {
-        if (maxRetries < 1 || expirationSeconds < 1) {
+        if (maxRetries < 1) {
             throw new IllegalArgumentException("Invalid maxRetries or expirationSeconds. Both must be greater than 0.");
         }
         this.redisClient = redisClient;
@@ -60,7 +60,11 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
                 String newValueJson = objectMapper.writeValueAsString(value);
 
                 atx.multi();
-                atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
+                if (expirationSeconds > 0) {
+                    atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
+                } else {
+                    atx.set(redisKey, newValueJson);
+                }
                 List<Object> result = atx.exec();
 
                 if (result == null) {
@@ -96,7 +100,11 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
                     String newValueJson = objectMapper.writeValueAsString(value);
 
                     atx.multi();
-                    atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
+                    if (expirationSeconds > 0) {
+                        atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
+                    } else {
+                        atx.set(redisKey, newValueJson);
+                    }
                     List<Object> result = atx.exec();
 
                     if (result == null) {
@@ -181,7 +189,9 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
         String redisKey = keyPrefix + key.toString();
 
         String newValueJson = objectMapper.writeValueAsString(value);
-        SetParams setParams = SetParams.setParams().ex(expirationSeconds).nx();
+
+        SetParams setParams = expirationSeconds > 0 ? SetParams.setParams().ex(expirationSeconds).nx()
+                : SetParams.setParams().nx();
 
         return "OK".equals(redisClient.set(redisKey, newValueJson, setParams));
     }
