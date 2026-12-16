@@ -7,6 +7,7 @@ import individual.ltt204.entities.Job;
 import individual.ltt204.repositories.ConcurrentHashMapRepository;
 import individual.ltt204.repositories.IRepository;
 import individual.ltt204.repositories.RedisRepository;
+import individual.ltt204.services.redis.RedisSetService;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
@@ -22,6 +23,12 @@ public class StorageConfig {
 
         return new RedisRepository<>(getRedisClient(),
                 "worker:jobs:", Job.class, maxRetries, expirationSeconds);
+    }
+
+    public static RedisSetService getHeartbeatRepository() {
+        int interval = Integer.parseInt(Config.getDotenv().get("REDIS_HEARTBEAT_INTERVAL_SECONDS", "3"));
+
+        return new RedisSetService(getRedisClient());
     }
 
     public static ConnectionPoolConfig getRedisPoolConfig() {
