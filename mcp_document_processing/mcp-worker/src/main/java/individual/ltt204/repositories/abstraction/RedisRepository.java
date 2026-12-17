@@ -14,12 +14,12 @@ import redis.clients.jedis.resps.ScanResult;
 import tools.jackson.databind.ObjectMapper;
 
 public class RedisRepository<K, V> implements IRepository<K, V> {
-    private final RedisClient redisClient;
-    private final String keyPrefix;
-    private final ObjectMapper objectMapper = Config.getObjectMapper();
-    private final Class<V> valueType;
-    private final int maxRetries;
-    private final int expirationSeconds;
+    protected final RedisClient redisClient;
+    protected final String keyPrefix;
+    protected final ObjectMapper objectMapper = Config.getObjectMapper();
+    protected final Class<V> valueType;
+    protected final int maxRetries;
+    protected final int expirationSeconds;
 
     public RedisRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
             int expirationSeconds) {
@@ -39,6 +39,7 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
             try (AbstractTransaction atx = redisClient.transaction(false)) {
                 String redisKey = keyPrefix + key.toString();
                 atx.watch(redisKey);
+                atx.multi();
 
                 Response<String> currentValue = atx.get(redisKey);
 
@@ -54,7 +55,6 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
 
                 String newValueJson = objectMapper.writeValueAsString(value);
 
-                atx.multi();
                 atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
                 List<Object> result = atx.exec();
 

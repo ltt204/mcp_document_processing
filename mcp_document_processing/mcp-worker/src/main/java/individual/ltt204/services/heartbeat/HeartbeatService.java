@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import individual.ltt204.entities.Heartbeat;
-import individual.ltt204.entities.WorkerStatus;
+import individual.ltt204.enums.WorkerStatus;
 import individual.ltt204.repositories.HeartbeatRepository;
 
 public class HeartbeatService {
@@ -71,8 +71,8 @@ public class HeartbeatService {
         schedulerExecutor.scheduleAtFixedRate(() -> {
             try {
                 heartbeatRepository.compute(workerId,
-                        new Heartbeat(workerId, WorkerStatus.IDLE,
-                                workerAddress, System.currentTimeMillis()));
+                        new Heartbeat(workerId,
+                                workerAddress, null, System.currentTimeMillis()));
                 log.info("Heartbeat sent for worker: " + workerId);
             } catch (Exception e) {
                 log.error("Failed to send heartbeat for worker: " + workerId, e);
@@ -82,8 +82,8 @@ public class HeartbeatService {
 
     public void setStatus(WorkerStatus newStatus) {
         try {
-            heartbeatRepository.compute(workerId, new Heartbeat(workerId, newStatus,
-                    workerAddress, System.currentTimeMillis()));
+            heartbeatRepository.compute(workerId, new Heartbeat(workerId,
+                    workerAddress, newStatus, System.currentTimeMillis()));
             log.info("Worker status flipped to: " + newStatus);
         } catch (Exception e) {
             log.error("Failed to flip worker status for worker: " + workerId, e);
