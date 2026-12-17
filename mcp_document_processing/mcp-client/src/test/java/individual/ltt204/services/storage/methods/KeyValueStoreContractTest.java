@@ -21,9 +21,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
-import individual.ltt204.repository.IRepository;
-import individual.ltt204.repository.RedisKeyValueRepository;
+import individual.ltt204.repository.abstraction.ConcurrentHashMapRepository;
+import individual.ltt204.repository.abstraction.IRepository;
+import individual.ltt204.repository.abstraction.RedisRepository;
 import redis.clients.jedis.RedisClient;
 
 class KeyValueStoreContractTest {
@@ -45,12 +45,12 @@ class KeyValueStoreContractTest {
         return Stream.of(
                 Arguments.of(new StoreFixture(
                         "ConcurrentHashMap",
-                        new ConcurrentHashMapKeyValueRepository<String, String>(),
+                        new ConcurrentHashMapRepository<String, String>(),
                         null,
                         null)),
                 Arguments.of(new StoreFixture(
                         "Redis",
-                        new RedisKeyValueRepository<String, String>(redisClient, keyPrefix, String.class, 3, 3600),
+                        new RedisRepository<String, String>(redisClient, keyPrefix, String.class, 3, 3600),
                         redisClient,
                         keyPrefix)));
     }

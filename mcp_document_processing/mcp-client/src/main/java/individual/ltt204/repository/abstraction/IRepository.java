@@ -1,5 +1,6 @@
-package individual.ltt204.repositories;
+package individual.ltt204.repository.abstraction;
 
+import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -41,4 +42,11 @@ public interface IRepository<K, V> {
 
     int size();
 
+    /**
+     * Scans and retrieves all values from the repository based on the keyprefix set
+     * at the begining for a specific domain repository.
+     *
+     * @return a list of all values in the repository
+     */
+    List<V> scan();
 }

@@ -2,8 +2,8 @@ package individual.ltt204.services.job;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import individual.ltt204.entities.Job;
 import individual.ltt204.services.clients.McpClient;
@@ -14,6 +14,7 @@ public class JobDispatcher {
     private final AtomicInteger roundRobinCounter = new AtomicInteger(0);
 
     public JobDispatcher() {
+
     }
 
     public McpClient dispatchJob(Job job) {

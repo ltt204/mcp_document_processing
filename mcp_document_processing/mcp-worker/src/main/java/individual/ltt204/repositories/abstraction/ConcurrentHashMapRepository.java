@@ -1,12 +1,12 @@
-package individual.ltt204.repository;
+package individual.ltt204.repositories.abstraction;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
-public class ConcurrentHashMapKeyValueRepository<K, V> implements IRepository<K, V> {
+public class ConcurrentHashMapRepository<K, V> implements IRepository<K, V> {
     private final ConcurrentHashMap<K, V> map;
 
-    public ConcurrentHashMapKeyValueRepository() {
+    public ConcurrentHashMapRepository() {
         this.map = new ConcurrentHashMap<>();
     }
 
@@ -33,15 +33,6 @@ public class ConcurrentHashMapKeyValueRepository<K, V> implements IRepository<K,
 
                 return value;
             }) != null;
-        } catch (NullPointerException e) {
-            return false;
-        }
-    }
-
-    @Override
-    public boolean computeIfPresent(K key, V value) {
-        try {
-            return map.computeIfPresent(key, (k, v) -> value) != null;
         } catch (NullPointerException e) {
             return false;
         }

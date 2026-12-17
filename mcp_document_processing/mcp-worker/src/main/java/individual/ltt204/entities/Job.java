@@ -3,6 +3,8 @@ package individual.ltt204.entities;
 import java.util.Map;
 import java.util.UUID;
 
+import individual.ltt204.enums.JobStatus;
+
 public record Job(
         UUID id,
         Map<String, Object> request,

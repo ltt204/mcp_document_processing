@@ -1,4 +1,4 @@
-package individual.ltt204.repositories;
+package individual.ltt204.repositories.abstraction;
 
 import java.util.HashSet;
 import java.util.List;
@@ -14,12 +14,12 @@ import redis.clients.jedis.resps.ScanResult;
 import tools.jackson.databind.ObjectMapper;
 
 public class RedisRepository<K, V> implements IRepository<K, V> {
-    private final RedisClient redisClient;
-    private final String keyPrefix;
-    private final ObjectMapper objectMapper = Config.getObjectMapper();
-    private final Class<V> valueType;
-    private final int maxRetries;
-    private final int expirationSeconds;
+    protected final RedisClient redisClient;
+    protected final String keyPrefix;
+    protected final ObjectMapper objectMapper = Config.getObjectMapper();
+    protected final Class<V> valueType;
+    protected final int maxRetries;
+    protected final int expirationSeconds;
 
     public RedisRepository(RedisClient redisClient, String keyPrefix, Class<V> valueType, int maxRetries,
             int expirationSeconds) {
@@ -39,6 +39,7 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
             try (AbstractTransaction atx = redisClient.transaction(false)) {
                 String redisKey = keyPrefix + key.toString();
                 atx.watch(redisKey);
+                atx.multi();
 
                 Response<String> currentValue = atx.get(redisKey);
 
@@ -47,14 +48,13 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
                 }
                 V existingValue = objectMapper.readValue(currentValue.get(), valueType);
 
-                if (skipIf.test(existingValue)) {
+                if (skipIf != null && skipIf.test(existingValue)) {
                     atx.unwatch();
                     return false; // Condition not satisfied, nothing to compute
                 }
 
                 String newValueJson = objectMapper.writeValueAsString(value);
 
-                atx.multi();
                 atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
                 List<Object> result = atx.exec();
 
@@ -75,48 +75,6 @@ public class RedisRepository<K, V> implements IRepository<K, V> {
             }
         }
         // Failed to computeIfPresent after serveral retries
-        throw new RuntimeException("Server is busy or unavailable.");
-    }
-
-    @Override
-    public boolean computeIfPresent(K key, V value) {
-        for (int i = 0; i < maxRetries; i++) {
-            try (AbstractTransaction atx = redisClient.transaction(false)) {
-                String redisKey = keyPrefix + key.toString();
-                atx.watch(redisKey);
-
-                Response<String> currentValue = atx.get(redisKey);
-
-                if (currentValue.get() != null) {
-                    String newValueJson = objectMapper.writeValueAsString(value);
-
-                    atx.multi();
-                    atx.set(redisKey, newValueJson, SetParams.setParams().ex(expirationSeconds));
-                    List<Object> result = atx.exec();
-
-                    if (result == null) {
-                        // Transaction failed due to a watch condition, retry
-                        continue;
-                    }
-
-                    return true;
-                }
-
-                return false;
-            } catch (Exception e) {
-                // Handle the exception (e.g., log it)
-                System.err.println("Error during computeIfPresent: " + e.getMessage());
-                // Optionally, you can add a small delay before retrying
-                try {
-                    Thread.sleep(100); // Sleep for 100 milliseconds before retrying
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt(); // Restore interrupted status
-                    throw new RuntimeException("Thread interrupted during retry", ie);
-                }
-            }
-        }
-
-        // "Failed to computeIfPresent after serveral retries
         throw new RuntimeException("Server is busy or unavailable.");
     }
 

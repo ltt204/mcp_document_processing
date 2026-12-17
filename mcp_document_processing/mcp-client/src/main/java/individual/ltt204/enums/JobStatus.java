@@ -1,4 +1,4 @@
-package individual.ltt204.entities;
+package individual.ltt204.enums;
 
 import java.util.HashSet;
 import java.util.Set;

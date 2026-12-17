@@ -3,7 +3,7 @@ package individual.ltt204.tools;
 import java.util.UUID;
 
 import individual.ltt204.entities.CallEntry;
-import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.abstraction.IRepository;
 import individual.ltt204.services.job.JobService;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;

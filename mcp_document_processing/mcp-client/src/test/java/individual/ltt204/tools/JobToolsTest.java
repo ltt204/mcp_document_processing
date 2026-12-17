@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Test;
 
 import individual.ltt204.entities.CallEntry;
 import individual.ltt204.entities.Job;
-import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
-import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.abstraction.ConcurrentHashMapRepository;
+import individual.ltt204.repository.abstraction.IRepository;
 import individual.ltt204.services.job.JobService;
 import individual.ltt204.services.parsing.PDFParsingService;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
@@ -38,8 +38,8 @@ public class JobToolsTest {
     private JobService jobService;
     private ThreadPoolExecutor pool;
     private ScheduledExecutorService scheduler;
-    private IRepository<String, Job> jobStorage = new ConcurrentHashMapKeyValueRepository<>();
-    private IRepository<String, CallEntry> callEntryStorage = new ConcurrentHashMapKeyValueRepository<>();
+    private IRepository<String, Job> jobStorage = new ConcurrentHashMapRepository<>();
+    private IRepository<String, CallEntry> callEntryStorage = new ConcurrentHashMapRepository<>();
 
     @BeforeEach
     public void setup() {
@@ -70,7 +70,7 @@ public class JobToolsTest {
 
         jobService = JobService.newBuilder()
                 .jobRepository(jobStorage)
-                .futureRepository(new ConcurrentHashMapKeyValueRepository<>())
+                .futureRepository(new ConcurrentHashMapRepository<>())
                 .pool(pool)
                 .build();
     }

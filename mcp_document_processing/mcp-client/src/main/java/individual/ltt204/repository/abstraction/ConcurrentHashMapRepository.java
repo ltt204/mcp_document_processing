@@ -1,5 +1,6 @@
-package individual.ltt204.repositories;
+package individual.ltt204.repository.abstraction;
 
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
@@ -69,5 +70,11 @@ public class ConcurrentHashMapRepository<K, V> implements IRepository<K, V> {
     @Override
     public int size() {
         return map.size();
+    }
+
+    @Override
+    public List<V> scan() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'scan'");
     }
 }

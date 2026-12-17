@@ -8,8 +8,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assumptions;
 
 import individual.ltt204.entities.Job;
-import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
-import individual.ltt204.repository.IRepository;
+import individual.ltt204.repository.abstraction.ConcurrentHashMapRepository;
+import individual.ltt204.repository.abstraction.IRepository;
 import individual.ltt204.services.job.JobService;
 import redis.clients.jedis.RedisClient;
 
@@ -29,8 +29,8 @@ public class TestConfig {
     }
 
     public static JobService getJobService() {
-        IRepository<String, Job> jobStorage = new ConcurrentHashMapKeyValueRepository<>();
-        IRepository<String, Future<?>> futureRepository = new ConcurrentHashMapKeyValueRepository<>();
+        IRepository<String, Job> jobStorage = new ConcurrentHashMapRepository<>();
+        IRepository<String, Future<?>> futureRepository = new ConcurrentHashMapRepository<>();
 
         ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
                 new LinkedBlockingQueue<Runnable>(2));

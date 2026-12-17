@@ -5,9 +5,11 @@ import java.util.concurrent.Future;
 
 import individual.ltt204.entities.CallEntry;
 import individual.ltt204.entities.Job;
-import individual.ltt204.repository.ConcurrentHashMapKeyValueRepository;
-import individual.ltt204.repository.IRepository;
-import individual.ltt204.repository.RedisKeyValueRepository;
+import individual.ltt204.repository.HeartbeatRepository;
+import individual.ltt204.repository.JobRepository;
+import individual.ltt204.repository.abstraction.ConcurrentHashMapRepository;
+import individual.ltt204.repository.abstraction.IRepository;
+import individual.ltt204.repository.abstraction.RedisRepository;
 import redis.clients.jedis.ConnectionPoolConfig;
 import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.RedisClient;
@@ -15,21 +17,21 @@ import redis.clients.jedis.RedisClient;
 public class StorageConfig {
 
     public static IRepository<String, Job> getJobRepository() {
-        IRepository<String, Job> jobStorage = new RedisKeyValueRepository<>(
+        IRepository<String, Job> jobStorage = new JobRepository(
                 getRedisClient(),
-                "jobs:", Job.class, 3, 3600);
+                "client:jobs:", Job.class, 3, 3600);
 
         return jobStorage;
     }
 
     public static IRepository<String, Future<?>> getFutureRepository() {
-        return new ConcurrentHashMapKeyValueRepository<>();
+        return new ConcurrentHashMapRepository<>();
     }
 
     public static IRepository<String, CallEntry> getCallEntryRepository() {
-        IRepository<String, CallEntry> callEntryStorage = new RedisKeyValueRepository<>(
+        IRepository<String, CallEntry> callEntryStorage = new RedisRepository<>(
                 getRedisClient(),
-                "calls:", CallEntry.class, 3, 3600);
+                "client:calls:", CallEntry.class, 3, 3600);
 
         return callEntryStorage;
     }
@@ -64,5 +66,9 @@ public class StorageConfig {
                 .build();
 
         return redisClient;
+    }
+
+    public static HeartbeatRepository getHeartbeatRepository() {
+        return new HeartbeatRepository(getRedisClient(), "worker:heartbeats:");
     }
 }

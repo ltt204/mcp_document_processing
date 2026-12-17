@@ -2,7 +2,7 @@ package individual.ltt204.errors.job;
 
 import java.util.List;
 
-import individual.ltt204.entities.JobStatus;
+import individual.ltt204.enums.JobStatus;
 
 public enum WorkerErrorCode {
     INTERNAL("Internal error occurred in worker service:"),
