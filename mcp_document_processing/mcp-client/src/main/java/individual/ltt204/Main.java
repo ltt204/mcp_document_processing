@@ -19,7 +19,6 @@ public final class Main {
 
     public static McpSyncServer createMcpSyncServerSession() {
         ParsingToolConfig.registerParsingTools();
-        // WorkerConfig.registerMcpClients();
 
         JobService jobService = JobService.newBuilder()
                 .jobRepository(StorageConfig.getJobRepository())

@@ -3,7 +3,7 @@ package individual.ltt204.repository;
 import java.util.List;
 
 import individual.ltt204.entities.Job;
-import individual.ltt204.entities.JobStatus;
+import individual.ltt204.enums.JobStatus;
 import individual.ltt204.repository.abstraction.RedisRepository;
 import redis.clients.jedis.AbstractTransaction;
 import redis.clients.jedis.RedisClient;

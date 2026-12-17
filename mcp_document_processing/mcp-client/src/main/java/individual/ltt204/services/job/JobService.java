@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import individual.ltt204.entities.Job;
-import individual.ltt204.entities.JobStatus;
+import individual.ltt204.enums.JobStatus;
 import individual.ltt204.errors.job.WorkerErrorCode;
 import individual.ltt204.grpc.ParsingRequest;
 import individual.ltt204.repository.abstraction.IRepository;

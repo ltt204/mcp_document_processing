@@ -28,7 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import individual.ltt204.entities.Job;
-import individual.ltt204.entities.JobStatus;
+import individual.ltt204.enums.JobStatus;
 import individual.ltt204.repository.abstraction.ConcurrentHashMapRepository;
 import individual.ltt204.repository.abstraction.IRepository;
 import individual.ltt204.repository.abstraction.RedisRepository;
